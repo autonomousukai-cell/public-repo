@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AITV Programme Desk (demo)</title>
+<title>Autonomous Broadcasting Tools</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a working desk tool for a TV channel: calm, exact, broadcast-clerical
    IDEA: the playout rundown / transmission log, Kabul time down the side
@@ -151,16 +151,80 @@ textarea{width:100%;min-height:160px;font-size:14px;font-family:ui-monospace,Men
 .bts td.src{background:#FFFF66!important}.bts td.src.studio{background:#109A10!important;color:#000}
 .bts-x{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#555;color:#fff;font-size:9px}
 .bts-empty{color:#7a7a7a;font-style:italic}.bts-warn{color:#b26a00;font-weight:700}.bts-plus{color:#666}
+/* ---------- Autonomous Broadcasting Tools · premium shell ---------- */
+:root{--bg:light-dark(#f4f6fa,#0a0d13);--surface:light-dark(#ffffff,#121722);--surface2:light-dark(#f8f9fc,#171d2a);--ink:light-dark(#0e1420,#e9edf5);--mute:light-dark(#5d6778,#8f9aae);--line:light-dark(#e4e8ef,#232b3a);--soft:light-dark(#f1f4f9,#1a2130);--accent:#19c3b1;--accent-ink:#04201d;--side:#0b1220;--side2:#111a2e;--ok:light-dark(#0f8a5f,#4fd8a0);--bad:light-dark(#d23b3b,#ff7b7b);--warn:light-dark(#b25d00,#ffb45a);--y:#ffc94a;--shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px -12px rgba(15,23,42,.18);--r:14px}
+body{font:15px/1.55 'Inter',Manrope,system-ui,sans-serif;background:var(--bg);letter-spacing:-.005em}
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:radial-gradient(120% 60% at 0% 0%,#14284a 0%,transparent 60%),linear-gradient(180deg,var(--side2),var(--side));color:#c9d3e6;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 14px;gap:18px;overflow:auto;border-right:1px solid #1b2640}
+.brand{display:flex;gap:11px;align-items:center;padding:4px 8px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+.brand svg{flex:none;filter:drop-shadow(0 4px 12px rgba(25,195,177,.35))}
+.brand b{display:block;color:#fff;font:800 15px/1.15 Manrope,sans-serif;letter-spacing:-.01em}
+.brand small{display:block;color:#7f8ba3;font-size:11.5px;font-weight:600;margin-top:2px}
+.side nav{display:flex;flex-direction:column;gap:3px;margin:0;overflow:visible}
+.side nav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:#aeb9cd;font-weight:600;font-size:14px;text-decoration:none;transition:background .15s,color .15s}
+.side nav a svg{width:18px;height:18px;flex:none;opacity:.8}
+.side nav a:hover{background:rgba(255,255,255,.05);color:#fff}
+.side nav a.on{background:linear-gradient(90deg,rgba(25,195,177,.18),rgba(25,195,177,.04));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
+.side nav a.on svg{opacity:1;color:var(--accent)}
+.side nav .badge{margin-left:auto;background:rgba(255,201,74,.16);color:var(--y);border:1px solid rgba(255,201,74,.35);font-size:11px;padding:0 7px;border-radius:99px}
+.side .foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:12px 8px 0;border-top:1px solid rgba(255,255,255,.07)}
+.sync{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.06);color:#aeb9cd;display:inline-flex;align-items:center;gap:6px;width:max-content}
+.sync::before{content:"";width:7px;height:7px;border-radius:50%;background:#7f8ba3}
+.sync.live{background:rgba(79,216,160,.12);color:#7de7bb}.sync.live::before{background:#4fd8a0;box-shadow:0 0 0 3px rgba(79,216,160,.2)}
+.mockpill{font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:99px;background:rgba(255,201,74,.14);color:var(--y);border:1px solid rgba(255,201,74,.35);width:max-content}
+.app{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px max(2.4vw,16px)}
+.topbar .crumb{font-size:12px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.weekbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0;border:0;background:none}
+.weekbar h2{font:800 22px/1.1 Manrope,sans-serif;letter-spacing:-.02em;margin:0 4px}
+.stats{gap:8px}
+.stats>span{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:12.5px;color:var(--mute);box-shadow:0 1px 1px rgba(15,23,42,.03)}
+.stats b{font-weight:800}
+main{padding:22px max(2.4vw,16px) 64px}
+main>*{max-width:100%}
+.btn{border-radius:10px;border:1px solid var(--line);background:var(--surface);box-shadow:0 1px 1px rgba(15,23,42,.04);font-weight:700;transition:transform .12s,box-shadow .15s,background .15s}
+.btn:hover{background:var(--surface2);box-shadow:0 4px 14px -6px rgba(15,23,42,.25)}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:linear-gradient(180deg,#1fd2bf,#13a99a);border-color:#12a091;color:var(--accent-ink);box-shadow:0 6px 18px -8px rgba(25,195,177,.7)}
+.btn.pri:hover{background:linear-gradient(180deg,#2ce0cd,#16b5a5)}
+.btn.ic{border-radius:10px}
+.seg{border-radius:11px;background:var(--soft);border:1px solid var(--line);padding:3px;gap:2px}
+.seg button{border-radius:8px;min-height:34px;color:var(--mute)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.15)}
+h3{font:800 17px Manrope,sans-serif;letter-spacing:-.01em;margin:26px 0 10px}
+p.note{font-size:13.5px}
+.big{background:none;color:var(--ink);font:800 44px/1 Manrope,sans-serif;letter-spacing:-.03em;padding:0}
+.flow{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:2px 0 20px}
+.flow div{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);font-size:12.5px;color:var(--mute);border-top-width:1px!important}
+.flow div b{color:var(--ink);font:800 26px/1.1 Manrope,sans-serif;margin-bottom:4px}
+.card,.ob{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.ob{border-left:4px solid var(--c,#8a939e)}
+.ob pre{background:var(--surface2);border:1px solid var(--line)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:36px}
+.warns{background:color-mix(in srgb,var(--bad) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--bad) 25%,var(--line));border-left:4px solid var(--bad);border-radius:12px}
+main>.scroll,main>div>.scroll,.scroll:has(>table.stack),.scroll:has(>table.grid),.scroll:has(>table.bts),.scroll:has(>table.pml),.scroll:has(>.pmlh){background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:6px}
+table.stack th{background:var(--surface2);text-transform:none;font-size:12px;color:var(--mute);padding:10px 8px;border-bottom:1px solid var(--line)}
+table.stack td{border-bottom:1px solid var(--line)}
+table.stack tr:hover td{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.cell:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(25,195,177,.18)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.f input,label.f select,textarea{background:var(--surface);border-radius:10px}
+.chip{background:var(--soft);border:1px solid var(--line)}
+.modal{border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.toast{border-radius:12px;background:#0e1420;color:#fff;box-shadow:0 12px 32px -10px rgba(0,0,0,.5)}
+.bts-head,.bts-bar{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+.final{border-radius:99px}
+@media(max-width:1000px){.shell{grid-template-columns:1fr}.side{position:sticky;height:auto;flex-direction:row;align-items:center;padding:10px 12px;gap:10px;z-index:10;overflow:visible}
+  .brand{border:0;padding:0}.brand small{display:none}.side nav{flex-direction:row;overflow-x:auto;flex:1}.side nav a{flex:none;padding:8px 10px}.side nav a span.lbl{display:none}.side nav a.on span.lbl{display:inline}.side .foot{display:none}.topbar{position:static}}
+@media(max-width:600px){.brand b{font-size:13px}}
+.flow div{border-top-width:3px!important}
+table.stack select.cell{min-width:118px}
+table.stack input.cell{min-width:0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header class="mast">
-  <h1>AITV Programme Desk <small>Pipeline → planner → promos, QC, media IDs → emails, automatically</small> <span id="sync" class="sync">Connecting…</span> <span class="sync" style="background:#ffd84a;color:#101418">MOCK · no emails are sent</span></h1>
-  <nav id="nav"></nav>
-</header>
-<div class="weekbar" id="weekbar"></div>
-<main id="main"><div class="empty">Loading the pipeline…</div></main>
+<div class="shell"><aside class="side"><div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6d2"/><stop offset="1" stop-color="#0f8f84"/></linearGradient></defs><rect width="34" height="34" rx="9" fill="url(#lg)"/><circle cx="17" cy="20" r="2.6" fill="#04201d"/><path d="M11.5 14.5a7.8 7.8 0 0 1 11 0M8.3 11.3a12.3 12.3 0 0 1 17.4 0" fill="none" stroke="#04201d" stroke-width="2.2" stroke-linecap="round"/><path d="M17 22.6V27" stroke="#04201d" stroke-width="2.2" stroke-linecap="round"/></svg><div><b>Autonomous Broadcasting Tools</b><small>Plan · Schedule · Promo · QC</small></div></div><nav id="nav" aria-label="Sections"></nav><div class="foot"><span id="sync" class="sync">Connecting…</span><span class="mockpill">MOCK · no emails are sent</span></div></aside><div class="app"><div class="topbar"><div class="crumb" id="crumb"></div><div class="weekbar" id="weekbar"></div></div><main id="main"><div class="empty">Loading…</div></main></div></div>
 <div id="layer"></div>
 
 <script>
@@ -338,7 +402,7 @@ const LINKS={rights:'ids',promo:'promo',editor:'pipeline',media:'qc'};
 function digest(role,list,today){
   const c=roleTo(role);const n=list.filter(t=>t.kind==='new'),r=list.filter(t=>t.kind==='chase');const url=S.config.appUrl||'';
   const sec=(h,arr)=>arr.length?`${h}\n\n`+arr.map((t,i)=>t.item?`${i+1}. ${itemLines(t,role)}`:`${i+1}. Monthly standing promos for ${monLab(t.month)}:\n`+t.rows.map(x=>`   – ${x.title}  [end board: ${x.eb||'—'}${x.k?' · '+x.k:''}]`).join('\n')).join('\n\n')+'\n\n':'';
-  const body=`Hi ${c.name||'there'},\n\n${INTRO[role]}\n\n${sec('NEW',n)}${sec('REMINDER (still outstanding)',r)}${url?`Update it in the AITV Programme Desk: ${url}#${LINKS[role]}\n\n`:''}Thanks,\n${S.config.contacts.planner||'AITV Planning'}\n(Sent by the AITV Programme Desk)`;
+  const body=`Hi ${c.name||'there'},\n\n${INTRO[role]}\n\n${sec('NEW',n)}${sec('REMINDER (still outstanding)',r)}${url?`Update it in Autonomous Broadcasting Tools: ${url}#${LINKS[role]}\n\n`:''}Thanks,\n${S.config.contacts.planner||'AITV Planning'}\n(Sent by Autonomous Broadcasting Tools)`;
   const subject=`AITV ${ROLES[role]}: ${n.length?n.length+' new':''}${n.length&&r.length?', ':''}${r.length?r.length+' reminder'+(r.length>1?'s':''):''} · ${dateOnly(Date.parse(today+'T06:00:00Z'))}`;
   return {role,to:c.email||'',toName:c.name||'',subject,body,keys:list.map(t=>t.key)};
 }
@@ -359,7 +423,7 @@ function buildOutbox(now){
     const c=roleTo('staff');const v=wd.finalVersion;
     out.push({id,date:today,status:'queued',role:'staff',to:c.email,toName:'All staff',keys:['final-'+wd.week+'-v'+v],
       subject:`AITV final weekly planner${v>1?' (updated v'+v+')':''}: ${wkLabel(wd.week)}`,
-      body:`Hi all,\n\n${v>1?'The final planner has been UPDATED. This version replaces the earlier one.':'Here is the final AITV planner for next week.'} ${wkLabel(wd.week)} to Fri ${dayDate(wd.week,6)}.\n\n${S.config.appUrl?`Live planner and .xlsx download: ${S.config.appUrl}#schedule\n\n`:''}${weekSummary(wd.week)}\nThanks,\n${S.config.contacts.planner||'AITV Planning'}\n(Sent by the AITV Programme Desk)`})}
+      body:`Hi all,\n\n${v>1?'The final planner has been UPDATED. This version replaces the earlier one.':'Here is the final AITV planner for next week.'} ${wkLabel(wd.week)} to Fri ${dayDate(wd.week,6)}.\n\n${S.config.appUrl?`Live planner and .xlsx download: ${S.config.appUrl}#schedule\n\n`:''}${weekSummary(wd.week)}\nThanks,\n${S.config.contacts.planner||'AITV Planning'}\n(Sent by Autonomous Broadcasting Tools)`})}
   return out;
 }
 /*ENGINE-END*/
@@ -438,8 +502,10 @@ function gridWarnings(w){
 
 /* views */
 const VIEWS=[['pipeline','Pipeline'],['schedule','Weekly planner'],['daily','Daily schedule'],['promo','Promo make list'],['qc','Media QC'],['ids','Media IDs'],['outbox','Outbox'],['setup','Setup']];
+const ICONS={pipeline:'<path d="M4 6h16M4 12h16M4 18h10"/>',schedule:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 13h2M12 13h2M16 13h2M8 17h2M12 17h2"/>',daily:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',promo:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',qc:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',ids:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',outbox:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
 function renderNav(){const b={promo:promoList().length,qc:qcList().length,ids:missingIds().length+dupIds().length,outbox:queued().length};
-  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${S.view===k?'on':''}">${l}${b[k]?`<span class="badge">${b[k]}</span>`:''}</a>`).join('')}
+  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${S.view===k?'on':''}" ${S.view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||''}</svg><span class="lbl">${l}</span>${b[k]?`<span class="badge">${b[k]}</span>`:''}</a>`).join('');
+  const cr=$('#crumb');if(cr)cr.textContent='Autonomous Broadcasting Tools · AITV / '+((VIEWS.find(v=>v[0]===S.view)||VIEWS[0])[1])}
 function renderWeekbar(){const its=itemsOf(S.week).filter(active);const miss=its.filter(i=>!String(i.houseId||'').trim()).length;const first=its.filter(i=>!isRepeat(i)).length;const wd=S.weeks.get(S.week);
   const st=!wd?'<span class="muted">No planner yet</span>':wd.status==='final'?(wd.finalHash!==cellsHash(wd)?'<span class="final stale">Changed since final</span>':`<span class="final">Final v${wd.finalVersion}</span>`):'<span class="wt">Draft planner</span>';
   $('#weekbar').innerHTML=`<button class="btn ic" data-act="wk" data-n="-1" aria-label="Previous week">‹</button><h2>${esc(wkLabel(S.week))}</h2><button class="btn ic" data-act="wk" data-n="1" aria-label="Next week">›</button><button class="btn sm" data-act="wk-today">This week</button>
