@@ -266,6 +266,18 @@ table.stack input.cell{min-width:0}
 .bts td.src,.bts tr.b-eb td.src{font-size:0!important}
 .bts td.src.studio{background:transparent!important}
 .bts tr.b-eb td.src::after{opacity:.6}
+
+.rulegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px;margin:8px 0 6px}
+.rule{padding:16px 18px;gap:8px}.rule .rt{font-size:15px}.rule .rb{font-size:14px;line-height:1.6}.rex{margin:0}
+.rnum{width:76px;display:inline-block;border:1px solid var(--line)!important;text-align:center;font-weight:700;margin:0 4px}
+.switch{position:relative;display:inline-block;width:42px;height:24px;flex:none}.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:light-dark(#cfd6e1,#334055);border-radius:99px;transition:.2s;cursor:pointer}
+.switch span::before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch input:checked+span{background:#19c3b1}.switch input:checked+span::before{transform:translateX(18px)}
+.switch input:focus-visible+span{outline:2px solid #19c3b1;outline-offset:2px}
+.grid.xl .ent.bad{background:#ff4d4f!important;color:#fff!important;outline:0;box-shadow:inset 0 0 0 2px #a8071a}
+.grid.xl .ent.bad::after{content:" ⚠";font-weight:800}
+.bts tr.b-bad td{background:light-dark(#ffe1e1,#4a1d22)!important}.bts tr.b-bad{--ev:#e5484d}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -301,6 +313,9 @@ const ROWS=[
 ['04:00',()=>[fx("Sparrana (Pashto Talkshow) (54') Rpt")]],['05:00',()=>[fx(MR)]],['05:30',d=>d===6?[fx(VRPT)]:[fx(GA),fx(GB)]]
 ];
 const RI=Object.fromEntries(ROWS.map((r,i)=>[r[0],i]));
+const offMin=t=>{const [h,m]=t.split(':').map(Number);return ((h*60+m)-360+1440)%1440};
+const RULE_DEF={promoLockOn:true,minGapOn:true,minGapHours:3,sameSlotOn:true,sameSlotWindow:0,maxPerDayOn:true,maxPerDay:2,applyToBuild:true};
+const rulesOf=()=>({...RULE_DEF,...((S.config&&S.config.rules)||{})});
 const V=(suffix,eb,k)=>({suffix,eb,k});
 const DEF_CONFIG={
   appUrl:'',
@@ -311,7 +326,7 @@ const DEF_CONFIG={
     {key:'yd',name:'Yare Dyar',match:'yare dyar',day:6,times:['17:30']},
     {key:'vadi',name:'Vadi Reghabat',match:'vadi',day:6,times:['20:00']}
   ],
-  plays:6,liveSources:'AITV News',promoLead:3,editLead:2,qcLead:2,chaseDays:2,vadiDefault:'Vadi Ragbat',
+  plays:6,liveSources:'AITV News',rules:{},promoLead:3,editLead:2,qcLead:2,chaseDays:2,vadiDefault:'Vadi Ragbat',
   contacts:{rights:{name:'',email:''},promo:{name:'',email:''},editor:{name:'',email:''},media:{name:'',email:''},staff:'',planner:''},
   promoFamilies:[
     {key:'si',show:'Special Interview Refresh',dur:60,cadence:'monthly',strand:'si',variants:[V('Wednesday','Wednesday','1730K'),V('TD 1730K','TD','1730K'),V('Gen','Gen','')]},
@@ -380,7 +395,7 @@ function generate(w,seed){
   const curStr=new Set(cur.filter(i=>!isRepeat(i)).map(i=>strandOf(i)?.key).filter(Boolean));
   const prev=itemsOf(addDays(w,-7)).filter(i=>active(i)&&strandOf(i)&&!isRepeat(i));
   const pool=[...cur,...prev];const R=rng(seed||1);const plays={};const pos={};
-  const put=(k,id)=>{plays[id]=(plays[id]||0)+1;const [d,t]=k.split('|');(pos[id]=pos[id]||[]).push({d:+d,ri:RI[t]})};
+  const RU=rulesOf();const put=(k,id)=>{plays[id]=(plays[id]||0)+1;const [d,t]=k.split('|');(pos[id]=pos[id]||[]).push({d:+d,ri:RI[t],t,abs:+d*1440+offMin(t)})};
   for(const k in cells)cells[k].forEach(e=>e.id&&put(k,e.id));
   for(const it of cur){const s=strandOf(it);if(!s||isRepeat(it))continue;for(const t of s.times){const k=s.day+'|'+t;if(!SLOTMAP[k]||locked[k])continue;cells[k]=[{id:it.id,prem:true}];put(k,it.id)}}
   const vs=S.config.strands.find(s=>s.key==='vadi');
@@ -391,8 +406,12 @@ function generate(w,seed){
     if(isPrev){if(curStr.has(st.key)){const pi=RI[st.times[0]];if(s.d>st.day||(s.d===st.day&&s.ri>=pi))return false}}
     else if(st&&!isRepeat(it)){const pi=RI[st.times[0]];if(s.d<st.day||(s.d===st.day&&s.ri<=pi))return false}
     if((cells[s.key]||[]).some(e=>e.id===id))return false;
-    for(const dd of [s.d-1,s.d+1]){if(dd<0||dd>6)continue;if((cells[dd+'|'+s.t]||[]).some(e=>e.id===id))return false}
-    const same=(pos[id]||[]).filter(p=>p.d===s.d);if(same.length>=2||same.some(p=>Math.abs(p.ri-s.ri)<6))return false;return true}
+    const P=pos[id]||[];const sAbs=s.d*1440+offMin(s.t);
+    if(!RU.applyToBuild){if(P.some(p=>Math.abs(p.d-s.d)===1&&p.t===s.t))return false;return !P.some(p=>Math.abs(p.abs-sAbs)<120)}
+    if(RU.sameSlotOn&&P.some(p=>Math.abs(p.d-s.d)===1&&Math.abs(offMin(p.t)-offMin(s.t))<=(+RU.sameSlotWindow||0)))return false;
+    if(RU.maxPerDayOn&&P.filter(p=>p.d===s.d).length>=(+RU.maxPerDay||2))return false;
+    if(RU.minGapOn&&P.some(p=>Math.abs(p.abs-sAbs)<(+RU.minGapHours||3)*60))return false;
+    if(P.some(p=>Math.abs(p.abs-sAbs)<60))return false;return true}
   function pick(s,rem){let best=null,bs=1e9;for(const it of pool){if(!ok(it,s,rem))continue;const p=plays[it.id]||0;let sc=p/target+(it.week!==w?0.35:0)+R()*0.3;if(p>=target)sc+=5;if(eDur(it)>=rem-2)sc-=0.08;if(sc<bs){bs=sc;best=it}}return best}
   for(const s of SLOTS){if(locked[s.key]||cells[s.key])continue;const a=pick(s,s.cap);if(!a)continue;cells[s.key]=[{id:a.id}];put(s.key,a.id);
     const rem=s.cap-eDur(a);if(rem>=11){const b=pick(s,rem);if(b){cells[s.key].push({id:b.id});put(s.key,b.id)}}}
@@ -537,18 +556,27 @@ const promoList=()=>windowItems(0,1).filter(i=>needsPromo(i)&&!['Delivered','Not
 const queued=()=>[...S.outbox.values()].filter(o=>o.status==='queued').sort((a,b)=>a.id<b.id?-1:1);
 
 function gridWarnings(w){
-  const wd=S.weeks.get(w);if(!wd)return {list:[],bad:new Set(),counts:{}};const list=[];const bad=new Set();const counts={};
+  const wd=S.weeks.get(w);if(!wd)return {list:[],bad:new Set(),counts:{}};const R=rulesOf();const list=[];const bad=new Set();const counts={};const occ={};
+  const flag=(msg,keys)=>{list.push(msg);keys.forEach(k=>bad.add(k))};
   for(const [k,arr] of Object.entries(wd.cells||{})){const s=SLOTMAP[k];if(!s)continue;const [d,t]=k.split('|');let sum=0;
-    (arr||[]).forEach((e,i)=>{if(!e)return;const it=e.id&&S.items.get(e.id);if(e.id&&!it){list.push(`${DAYS[d]} ${t}: a programme here was deleted from the pipeline`);bad.add(k+'|'+i);return}
-      if(it){sum+=eDur(it);counts[it.id]=(counts[it.id]||0)+1;const dd=+d-1;if(dd>=0&&(wd.cells[dd+'|'+t]||[]).some(x=>x&&x.id===it.id)){list.push(`${it.title}: same slot (${t}) on ${DAYS[dd]} and ${DAYS[d]}`);bad.add(k+'|'+i)}}});
-    if(sum>s.cap+1)list.push(`${DAYS[d]} ${t}: ${sum}' booked into a ${s.cap}' slot`)}
-  itemsOf(w).filter(active).forEach(i=>{if(!counts[i.id])list.push(`${i.title||'Untitled'}: not scheduled this week`)});
+    (arr||[]).forEach((e,i)=>{if(!e)return;const it=e.id&&S.items.get(e.id);if(e.id&&!it){flag(`${DAYS[d]} ${t}: a programme here was deleted from the pipeline`,[k+'|'+i]);return}
+      if(it){sum+=eDur(it);counts[it.id]=(counts[it.id]||0)+1;(occ[it.id]=occ[it.id]||[]).push({d:+d,t,abs:+d*1440+offMin(t)+i*15,k:k+'|'+i})}});
+    if(sum>s.cap+1)list.push(`Slot length · ${DAYS[d]} ${t}: ${sum}' booked into a ${s.cap}' slot`)}
+  const tk=t=>t.replace(':','')+'K';
+  for(const [id,o] of Object.entries(occ)){const it=S.items.get(id);const T=it.title;o.sort((a,b)=>a.abs-b.abs);
+    for(let x=0;x<o.length;x++)for(let y=x+1;y<o.length;y++){const A=o[x],B=o[y];
+      if(R.minGapOn&&B.abs-A.abs<(+R.minGapHours||3)*60)flag(`Too close · ${T}: ${DAYS[A.d]} ${tk(A.t)} and ${DAYS[B.d]} ${tk(B.t)} are less than ${R.minGapHours} h apart`,[A.k,B.k]);
+      if(R.sameSlotOn&&Math.abs(A.d-B.d)===1&&Math.abs(offMin(A.t)-offMin(B.t))<=(+R.sameSlotWindow||0))flag(`Same slot on consecutive days · ${T}: ${DAYS[A.d]} ${tk(A.t)} and ${DAYS[B.d]} ${tk(B.t)}`,[A.k,B.k])}
+    if(R.maxPerDayOn){const by={};o.forEach(p=>(by[p.d]=by[p.d]||[]).push(p));for(const [d,ps] of Object.entries(by))if(ps.length>(+R.maxPerDay||2))flag(`Too many plays · ${T}: ${ps.length} times on ${DAYL[d]} (limit ${R.maxPerDay})`,ps.map(p=>p.k))}}
+  if(R.promoLockOn){itemsOf(w).filter(i=>active(i)&&!isRepeat(i)&&strandOf(i)).forEach(it=>{const st=strandOf(it);st.times.forEach(t=>{const k=st.day+'|'+t;const arr=(wd.cells||{})[k]||[];
+    if(!arr.some(e=>e&&e.id===it.id))flag(`Promoted slot changed · ${DAYL[st.day]} ${tk(t)} must carry “${it.title}”`,arr.length?arr.map((_,i)=>k+'|'+i):[k+'|0'])})})}
+  itemsOf(w).filter(active).forEach(i=>{if(!counts[i.id])list.push(`Not scheduled · ${i.title||'Untitled'} has no slot this week`)});
   return {list,bad,counts};
 }
 
 /* views */
-const VIEWS=[['pipeline','Pipeline'],['schedule','Weekly planner'],['daily','Daily schedule'],['promo','Promo make list'],['qc','Media QC'],['ids','Media IDs'],['outbox','Outbox'],['integrations','Integrations'],['activity','Activity'],['setup','Setup']];
-const ICONS={integrations:'<path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/>',activity:'<path d="M3 12h4l3 8 4-16 3 8h4"/>',pipeline:'<path d="M4 6h16M4 12h16M4 18h10"/>',schedule:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 13h2M12 13h2M16 13h2M8 17h2M12 17h2"/>',daily:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',promo:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',qc:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',ids:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',outbox:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
+const VIEWS=[['pipeline','Pipeline'],['schedule','Weekly planner'],['daily','Daily schedule'],['promo','Promo make list'],['qc','Media QC'],['ids','Media IDs'],['outbox','Outbox'],['rules','Rules (admin)'],['integrations','Integrations'],['activity','Activity'],['setup','Setup']];
+const ICONS={rules:'<path d="M12 3 4 6v6c0 4.5 3.4 8.4 8 9 4.6-.6 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',integrations:'<path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/>',activity:'<path d="M3 12h4l3 8 4-16 3 8h4"/>',pipeline:'<path d="M4 6h16M4 12h16M4 18h10"/>',schedule:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 13h2M12 13h2M16 13h2M8 17h2M12 17h2"/>',daily:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',promo:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',qc:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',ids:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',outbox:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
 function renderNav(){const b={promo:promoList().length,qc:qcList().length,ids:missingIds().length+dupIds().length,outbox:queued().length};
   $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${S.view===k?'on':''}" ${S.view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||''}</svg><span class="lbl">${l}</span>${b[k]?`<span class="badge">${b[k]}</span>`:''}</a>`).join('');
   const cr=$('#crumb');if(cr)cr.textContent='Autonomous Broadcasting Tools · AITV / '+((VIEWS.find(v=>v[0]===S.view)||VIEWS[0])[1])}
@@ -644,7 +672,7 @@ function vSetup(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t
   <textarea id="imp" placeholder="W/C Sat 05 December 2026&#10;1,In-depth View: Taliban and Central Asia,12,,,,Sunday 1730K"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-act="import">Import pipeline</button><button class="btn" data-act="backup">Copy a backup of all data (JSON)</button><button class="btn" data-act="reset-demo">Reset demo data</button></div>`}
 const UIK={'FF0000':'news','F70404':'news','FCD5B4':'g4','F8CBAD':'g4b','E6B8B7':'rpt','F2DCDB':'rpt','83CAEC':'prog'};
 const themeGrid=h=>h.replace(/background:#([0-9A-Fa-f]{6})/g,(m,x)=>'background:var(--k-'+(UIK[x.toUpperCase()]||'prog')+')');
-function render(){if(!S.week)return;renderNav();renderWeekbar();const v={pipeline:vPipeline,schedule:vSchedule,daily:vDaily,integrations:vIntegrations,activity:vActivity,promo:vPromo,qc:vQC,ids:vIds,outbox:vOutbox,setup:vSetup}[S.view]||vPipeline;const out=v();$('#main').innerHTML=S.view==='schedule'&&S.mode==='bts'?themeGrid(out):out}
+function render(){if(!S.week)return;renderNav();renderWeekbar();const v={rules:vRules,pipeline:vPipeline,schedule:vSchedule,daily:vDaily,integrations:vIntegrations,activity:vActivity,promo:vPromo,qc:vQC,ids:vIds,outbox:vOutbox,setup:vSetup}[S.view]||vPipeline;const out=v();$('#main').innerHTML=S.view==='schedule'&&S.mode==='bts'?themeGrid(out):out}
 
 /* import / export */
 function splitLine(l){if(l.includes('\t'))return l.split('\t');const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=false;else cur+=ch}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
@@ -684,7 +712,7 @@ async function saveXlsx(sh,sheet,filename){try{const X=await loadXLSX();const ws
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(err){toast('Download didn’t go through. Try again or use Copy.')}}
 
 /* ---------- auto planners ---------- */
-const pipeHash=w=>{const its=[...itemsOf(w),...itemsOf(addDays(w,-7)).filter(i=>strandOf(i))].map(i=>[i.id,i.week,i.title,i.delivery,eDur(i)]);let s=JSON.stringify(its)+JSON.stringify(S.config.strands)+S.config.plays,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return String(h)};
+const pipeHash=w=>{const its=[...itemsOf(w),...itemsOf(addDays(w,-7)).filter(i=>strandOf(i))].map(i=>[i.id,i.week,i.title,i.delivery,eDur(i)]);let s=JSON.stringify(its)+JSON.stringify(S.config.strands)+S.config.plays+JSON.stringify(S.config.rules||{}),h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return String(h)};
 function autoPlan(){if(!S.loaded||readOnly)return;const weeks=[...new Set([...S.items.values()].map(i=>i.week))];let n=0;
   for(const w of weeks){if(!itemsOf(w).some(active))continue;const wd=S.weeks.get(w);const h=pipeHash(w);
     if(!wd){saveWeek({...generate(w,1),status:'draft',pipeHash:h,auto:true});audit(`Planner auto-built for ${wkLabel(w)}`);n++;continue}
@@ -708,12 +736,13 @@ function dayEvents(w,d,fill){
   const wd=S.weeks.get(w)||{cells:{}};const parts=[];
   ROWS.forEach(([t,f])=>{let first=true;f(d).forEach(p=>{if(p.fx){parts.push({t,first,kind:'fx',title:p.fx,secs:titleSecs(p.fx)});first=false}else{const arr=(wd.cells||{})[d+'|'+t]||[];
     if(!arr.length){parts.push({t,first,kind:'empty',title:`Programme slot (${p.cap}') — empty`,secs:0});first=false}
-    arr.forEach(e=>{const it=e.id&&S.items.get(e.id);parts.push({t,first,kind:'prog',it,title:it?it.title:(e.txt||''),secs:it?itemSecs(it):titleSecs(e.txt),prem:e.prem});first=false})}})});
+    arr.forEach((e,ai)=>{const it=e.id&&S.items.get(e.id);parts.push({t,first,kind:'prog',it,title:it?it.title:(e.txt||''),secs:it?itemSecs(it):titleSecs(e.txt),prem:e.prem,key:d+'|'+t+'|'+ai});first=false})}})});
+  const BAD=gridWarnings(w).bad;
   const dateIso=addDays(w,d);const ev=[];let cursor=0;const rot={i:0};
   parts.forEach((p,i)=>{const rowStart=offOf(p.t);const start=p.first?rowStart:cursor;const end=start+p.secs;const nx=parts[i+1];
     let next=nx?(nx.first?offOf(nx.t):Math.ceil((end+60)/300)*300):86400;if(nx&&!nx.first&&next<end)next=end;
     const it=p.it;const media=it?String(it.houseId||'').trim():'';const live=p.kind==='fx'&&isLive(p.title);
-    ev.push({type:p.kind==='empty'?'empty':'prog',start,secs:p.secs,title:btsTitle(p.title)+(it&&epTag(it.title)&&!/\(ep/i.test(it.title)?'':''),media,src:live?'Studio 4 PGM':'SRV1',part:1,check:true,missing:p.kind==='prog'&&!!it&&!media,prem:p.prem,it});
+    ev.push({type:p.kind==='empty'?'empty':'prog',start,secs:p.secs,title:btsTitle(p.title)+(it&&epTag(it.title)&&!/\(ep/i.test(it.title)?'':''),media,src:live?'Studio 4 PGM':'SRV1',part:1,check:true,missing:p.kind==='prog'&&!!it&&!media,prem:p.prem,it,bad:!!p.key&&BAD.has(p.key)});
     const brk=next-end;ev.push({type:'eb',start:end,secs:0,title:'EB',src:'SRV1'});
     if(brk>=20){let c=end;ev.push({type:'bump',start:c,secs:10,title:'Break Bumper',media:'',src:'SRV1',del:true});c+=10;
       let left=brk-20;const used=new Set();let np=0,nf=0;const maxP=+S.config.maxPromos||6;
@@ -730,7 +759,7 @@ function dayEvents(w,d,fill){
 function btsTable(w,d,fill){const ev=dayEvents(w,d,fill);const k0=6*3600;
   const rows=ev.map(e=>{const cls=e.type;const over=e.over?`Over (${durTC(e.over)})`:e.under?`Under (${durTC(e.under)})`:e.gap?`Gap to fill (${durTC(e.gap)})`:'';
     const title=e.type==='promo'&&e.emptyPromo?'<span class="bts-empty">Promo slot 30s</span>':e.emptyFlr?'<span class="bts-empty">FLR 1min filler</span>':e.type==='empty'?`<span class="bts-empty">${esc(e.title)}</span>`:(e.prem?'★ ':'')+esc(e.title)+(e.type==='eb'?' <span class="bts-plus">⊞</span>':'');
-    return `<tr class="b-${cls}${e.type==='prog'&&e.src!=='SRV1'?' b-live':''}"><td class="tc">${tcF(e.start+k0)}</td><td class="tc">${durTC(e.secs)}</td><td class="c">${e.del?'<span class="bts-x" aria-label="Delete">✕</span>':''}</td><td class="${e.type==='prog'?'b':''}">${title}</td><td class="c">${e.no||''}</td><td>${esc(e.media||'')}${e.missing?' <span class="bts-warn" title="No media ID">⚠ no ID</span>':''}</td><td class="src ${e.src==='SRV1'?'':'studio'}" data-src="${esc(e.src)}">${esc(e.src)}</td><td class="c">${e.type==='prog'?1:''}</td><td></td><td class="c">${e.type==='prog'?'☑':''}</td><td>${esc(e.media||'')}</td><td class="${e.over||e.gap?'flag':''}">${over}</td><td class="c">${e.type==='prog'?'':0}</td></tr>`}).join('');
+    return `<tr class="b-${cls}${e.type==='prog'&&e.src!=='SRV1'?' b-live':''}${e.bad?' b-bad':''}"><td class="tc">${tcF(e.start+k0)}</td><td class="tc">${durTC(e.secs)}</td><td class="c">${e.del?'<span class="bts-x" aria-label="Delete">✕</span>':''}</td><td class="${e.type==='prog'?'b':''}">${title}</td><td class="c">${e.no||''}</td><td>${esc(e.media||'')}${e.missing?' <span class="bts-warn" title="No media ID">⚠ no ID</span>':''}</td><td class="src ${e.src==='SRV1'?'':'studio'}" data-src="${esc(e.src)}">${esc(e.src)}</td><td class="c">${e.type==='prog'?1:''}</td><td></td><td class="c">${e.type==='prog'?'☑':''}</td><td>${esc(e.media||'')}</td><td class="${e.over||e.gap||e.bad?'flag':''}">${e.bad?'⚠ Rule flag':over}</td><td class="c">${e.type==='prog'?'':0}</td></tr>`}).join('');
   const progs=ev.filter(e=>e.type==='prog').length,promos=ev.filter(e=>e.type==='promo'),filled=promos.filter(e=>!e.emptyPromo).length,gaps=ev.filter(e=>e.gap).length;
   return `<p class="note">${progs} programme events · ${promos.length} promo slots${fill?` (${filled} filled from the promo make list)`:' left empty for the promo scheduler'} · each break runs bumper, promos alternating with 1-min FLR fillers, buffer, ident${gaps?` · <span class="flag">${gaps} break${gaps>1?'s':''} longer than the break pattern (marked “Gap to fill”), usually a 12' programme alone in a 26' slot</span>`:''}.</p>
   <div class="scroll"><table class="bts"><thead><tr><th>Start</th><th>Duration</th><th>Delete</th><th>Title</th><th>#</th><th>Media</th><th>TX Source</th><th>Part</th><th>Sub-title</th><th>✓</th><th>Clip</th><th>Event Runs Over/Under</th><th>Secondary Events</th></tr></thead><tbody>${rows}</tbody></table></div>`}
@@ -799,6 +828,20 @@ function vIntegrations(){const cfg=S.config.integrations||{};const sample=export
   <h3>API preview</h3><p class="note">What other systems would receive from <code>GET /v1/channels/aitv/schedule/${esc(sample?.date||'')}</code>. Built live from your data; the endpoint itself is issued with the shared version.</p><pre class="apipre">${esc(api)}</pre>
   <h3>MCP tools the AI assistant would get</h3><div class="scroll"><table class="stack"><thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody>${[['get_schedule','Read a day or week, with breaks, media IDs and TX sources'],['find_programme','Search titles and media IDs, with every airing'],['check_clashes','Run the planner rules on a proposed change'],['move_programme','Move or swap a slot (locks it, logs it)'],['list_missing','Missing media IDs, QC durations and promos'],['draft_email','Prepare the rights, promo, editor or QC email from the Outbox']].map(([a,b])=>`<tr><td><code>${a}</code></td><td>${b}</td></tr>`).join('')}</tbody></table></div>`}
 
+/* rules (admin) */
+function vRules(){const R=rulesOf();const W=gridWarnings(S.week);const tog=(k)=>`<label class="switch"><input type="checkbox" data-rule="${k}" ${R[k]?'checked':''}><span></span></label>`;const num=(k,min,max,step)=>`<input class="cell rnum" type="number" data-rule="${k}" value="${esc(R[k])}" min="${min}" max="${max}" step="${step||1}" aria-label="${k}">`;
+  const card=(on,title,body,ex)=>`<div class="card rule"><div class="row">${tog(on)}<b class="rt">${title}</b></div><div class="rb">${body}</div>${ex?`<p class="note rex">${ex}</p>`:''}</div>`;
+  return `<p class="note">Rules apply to every weekly planner and daily schedule. The auto-builder follows them, and anything that breaks one, including a manual edit, is flagged <b class="flag">red</b> in the Excel view, the BTS view and the Daily schedule. Changing a rule rebuilds draft planners straight away; finalised weeks are only re-checked.</p>
+  <div class="rulegrid">
+  ${card('promoLockOn','Promoted slots are fixed every week',`First runs must stay in their promoted slot: ${S.config.strands.map(s=>`${esc(s.name)} ${DAYS[s.day]} ${s.times.map(t=>t.replace(':','')+'K').join('/')}`).join(' · ')}. If anyone changes it, it is flagged.`,'Edit the promoted days and times in Setup.')}
+  ${card('minGapOn','No back-to-back or close repeats',`The same programme cannot air again within ${num('minGapHours',1,12,0.5)} hours, across midnight too.`,'Example: In-depth View at 13:00K cannot run again before 16:00K.')}
+  ${card('sameSlotOn','Not in the same slot on consecutive days',`The same programme cannot sit at the same time (± ${num('sameSlotWindow',0,60,15)} min) on the day before or after.`,'Example: In-depth View Sun 1730K cannot run Sat or Mon 1730K. A different slot, such as 1745K, is fine.')}
+  ${card('maxPerDayOn','Maximum plays per day',`A programme can air at most ${num('maxPerDay',1,6)} times in one day.`,'')}
+  ${card('applyToBuild','Auto-builder follows these rules','When off, the builder only avoids exact same-slot repeats and lets the flags catch the rest.','')}
+  </div>
+  <h3>${esc(wkLabel(S.week))}: ${W.list.length?`<span class="flag">${W.list.length} rule ${W.list.length===1?'flag':'flags'}</span>`:'<span class="okt">no rule flags</span>'}</h3>
+  ${W.list.length?`<div class="warns"><ul>${W.list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}`}
+
 /* events */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;const id=b.dataset.id;
@@ -850,6 +893,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.pr){audit(`Promo make list ${t.dataset.pr}: ${t.dataset.pf} → ${t.type==='checkbox'?t.checked:t.value.trim()}`);savePromo(t.dataset.pr,{[t.dataset.pf]:t.type==='checkbox'?t.checked:t.value.trim()});changed();return}
   if(t.dataset.cf){audit(`Setup: ${t.dataset.cf} changed`);const path=t.dataset.cf.split('.');let o=S.config;for(let i=0;i<path.length-1;i++)o=o[path[i]];o[path.at(-1)]=t.type==='number'?+t.value:t.value.trim();saveConfig();changed();return}
   if(t.dataset.st!=null&&t.dataset.sf){const s=S.config.strands[+t.dataset.st];const f=t.dataset.sf;if(f==='day')s.day=+t.value;else if(f==='times'){const ts=t.value.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/^(\d):/,'0$1:'));if(ts.some(x=>!(x in RI))){toast('Times must be rundown slots like 17:30');return}s.times=ts}else s[f]=t.value;saveConfig();changed();return}
+  if(t.dataset.rule){const k=t.dataset.rule;S.config.rules={...(S.config.rules||{}),[k]:t.type==='checkbox'?t.checked:(+t.value||0)};saveConfig();audit(`Rules: ${k} → ${t.type==='checkbox'?(t.checked?'on':'off'):t.value}`);changed();return}
   if(t.dataset.intg){S.config.integrations={...(S.config.integrations||{}),[t.dataset.intg]:t.value.trim()};saveConfig();audit(`Integrations: ${t.dataset.intg} address set`);return}
   if(t.dataset.intgon){S.config.integrations={...(S.config.integrations||{}),[t.dataset.intgon+'_on']:t.checked};saveConfig();audit(`Integrations: ${t.dataset.intgon} ${t.checked?'enabled':'disabled'} (demo)`);render();return}
   if(t.id==='daypick'&&t.value){S.day=t.value;ls.set('aitv-day',S.day);S.week=satOf(new Date(S.day+'T12:00:00Z'));changed();return}
@@ -858,7 +902,8 @@ document.addEventListener('change',e=>{const t=e.target;
 function openSlot(k){const s=SLOTMAP[k];const wd=S.weeks.get(S.week)||{week:S.week,cells:{},locked:{}};const arr=(wd.cells||{})[k]||[];
   const pool=[...itemsOf(S.week).filter(active),...itemsOf(addDays(S.week,-7)).filter(i=>active(i)&&strandOf(i))];
   const sel=(e,i)=>`<div class="slotrow" style="margin:8px 0"><select class="cell" style="border-color:var(--line)" data-slotsel="${i}" aria-label="Programme ${i+1}"><option value="">— Empty —</option>${pool.map(it=>`<option value="${it.id}" ${e&&e.id===it.id?'selected':''}>${esc(it.title)} (${eDur(it)}')${it.week!==S.week?' · last week':''}</option>`).join('')}<option value="__txt" ${e&&e.txt!=null?'selected':''}>Free text…</option></select><input class="cell" style="border-color:var(--line);margin-top:6px;display:${e&&e.txt!=null?'block':'none'}" value="${esc(e&&e.txt||'')}" placeholder="Title" aria-label="Free text title"></div>`;
-  modal(`<h3>${DAYL[s.d]} ${esc(dayDate(S.week,s.d))} · ${s.t} Kabul</h3><p class="note">${s.cap}-minute slot · ${esc(txText(S.week,s.d,s.t))}</p>${sel(arr[0],0)}${sel(arr[1],1)}<label class="row" style="margin:10px 0;font-weight:600"><input type="checkbox" id="lk" checked style="width:20px;height:20px"> Lock this slot so automatic refreshes keep your change</label><div class="row"><button class="btn pri" data-act="slot-save" data-k="${k}">Save slot</button><button class="btn" data-act="close">Cancel</button></div>`)}
+  const promoSt=S.config.strands.find(x=>x.day===s.d&&x.times.includes(s.t));
+  modal(`<h3>${DAYL[s.d]} ${esc(dayDate(S.week,s.d))} · ${s.t} Kabul</h3><p class="note">${s.cap}-minute slot · ${esc(txText(S.week,s.d,s.t))}</p>${promoSt&&rulesOf().promoLockOn?`<p class="warns" style="padding:8px 12px">This is the promoted slot for <b>${esc(promoSt.name)}</b>. Putting anything other than this week's first run here is flagged red.</p>`:''}${sel(arr[0],0)}${sel(arr[1],1)}<label class="row" style="margin:10px 0;font-weight:600"><input type="checkbox" id="lk" checked style="width:20px;height:20px"> Lock this slot so automatic refreshes keep your change</label><div class="row"><button class="btn pri" data-act="slot-save" data-k="${k}">Save slot</button><button class="btn" data-act="close">Cancel</button></div>`)}
 function saveSlot(k){const wd=JSON.parse(JSON.stringify(S.weeks.get(S.week)||{week:S.week,cells:{},locked:{}}));const old=(wd.cells[k]||[]);const out=[];
   document.querySelectorAll('#layer .slotrow').forEach((r,i)=>{const v=r.querySelector('select').value;if(v==='__txt'){const tx=r.querySelector('input').value.trim();if(tx)out.push({txt:tx,prem:!!old[i]?.prem})}else if(v)out.push({id:v,prem:old[i]?.id===v?!!old[i].prem:false})});
   {const [dd,tt]=k.split('|');audit(`Planner ${wkLabel(S.week)} · ${DAYL[+dd]} ${tt} set to ${out.map(e=>e.id?(S.items.get(e.id)||{}).title:e.txt).join(' + ')||'empty'}${$('#lk').checked?' (locked)':''}`)}
