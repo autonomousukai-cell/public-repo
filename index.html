@@ -233,6 +233,54 @@ table.stack input.cell{min-width:0}
 .intg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
 .intc{padding:16px 18px;gap:8px}.intc .chip.okt{color:var(--ok)}.intc .chip.wt{color:var(--warn)}
 .apipre{background:#0b1220;color:#cfe9e5;border-radius:12px;padding:14px 16px;font:12.5px/1.55 ui-monospace,Menlo,monospace;overflow:auto;max-height:340px;border:1px solid #1b2640}
+/* ---------- professional data surfaces (on-screen only; downloads keep AITV sheet colours) ---------- */
+:root{--k-news:light-dark(#fbe3e2,#3a1f24);--k-g4:light-dark(#f7eee2,#2f2a22);--k-g4b:light-dark(#f2e6d6,#2b261f);--k-rpt:light-dark(#efe7f6,#2a2436);--k-prog:light-dark(#e2f4f1,#14302d);--k-time:light-dark(#f3f5f9,#151b27);--k-kabul:light-dark(#e6f6f3,#123230);--hd:light-dark(#0f1b2d,#0b1220);--gl:light-dark(#e6eaf0,#243045);--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+/* weekly grid */
+.grid.xl{font-family:Inter,system-ui,sans-serif;border-collapse:separate;border-spacing:0;border-radius:12px;overflow:hidden}
+.grid.xl th,.grid.xl td{border:0!important;border-right:1px solid var(--gl)!important;border-bottom:1px solid var(--gl)!important;color:var(--ink)!important}
+.grid.xl thead th{background:var(--hd)!important;color:#e9eef7!important;font-weight:700;font-size:12px;letter-spacing:.01em;padding:11px 6px;position:sticky;top:0;z-index:3}
+.grid.xl thead th.tg{background:#16243a!important;color:#9fb0c8!important}
+.grid.xl td.tg,.grid.xl td.ta{background:var(--k-time)!important;color:var(--mute)!important;font:500 11.5px var(--mono)}
+.grid.xl td.t.k{background:var(--k-kabul)!important;color:var(--ink)!important;font:700 12px var(--mono)}
+.grid.xl .p{border-top:1px solid var(--gl);font-size:11.5px;font-weight:500;padding:5px 6px}
+.grid.xl .p[style*="--k-news"]{color:light-dark(#8f2a2a,#ffb3b3)!important;font-weight:600}
+.grid.xl .ent{font-size:11.5px;font-weight:600;padding:6px 6px;border-left:3px solid #19c3b1;text-align:left}
+.grid.xl .ent+.ent{border-top:1px solid var(--gl)}
+.grid.xl .ent.prem{background:linear-gradient(90deg,rgba(25,195,177,.22),transparent)!important;border-left-color:#0f8f84}
+.grid.xl .slot:hover .ent{filter:none;background-color:color-mix(in srgb,#19c3b1 14%,transparent)}
+.grid.xl .lockic{background:transparent;color:var(--mute);font-size:10.5px}
+.grid.xl tbody tr:hover td.t{color:var(--ink)!important}
+/* BTS-style presentation schedule, own palette */
+.bts{font-family:Inter,system-ui,sans-serif;border-collapse:separate;border-spacing:0;color:var(--ink)}
+.bts thead th{background:var(--hd)!important;color:#e9eef7!important;border:0!important;font-weight:700;font-size:12px;padding:11px 8px;position:sticky;top:0;z-index:2;text-align:left}
+.bts td{background:var(--surface)!important;color:var(--ink)!important;border:0!important;border-bottom:1px solid var(--gl)!important;height:32px;font-size:12.5px}
+.bts td.tc{font:500 12px var(--mono);color:var(--mute)!important}
+.bts tr td:first-child{box-shadow:inset 3px 0 0 var(--ev,transparent)}
+.bts tr.b-prog td,.bts tr.b-empty td{background:var(--k-prog)!important}.bts tr.b-prog td.tc{color:var(--ink)!important;font-weight:700}
+.bts tr.b-prog{--ev:#19c3b1}.bts tr.b-live{--ev:#e5484d}.bts tr.b-live td{background:light-dark(#fdeeee,#3a1f24)!important}
+.bts tr.b-eb td{height:22px;font-size:11px;color:var(--mute)!important;background:var(--surface2)!important}
+.bts tr.b-bump{--ev:#f5a524}.bts tr.b-promo{--ev:#6e7bff}.bts tr.b-flr{--ev:#84cc16}.bts tr.b-buf{--ev:#94a3b8}.bts tr.b-ident{--ev:#a78bfa}
+.bts tr.b-bump td,.bts tr.b-flr td,.bts tr.b-buf td{background:var(--surface)!important}
+.bts tr:hover td{background:color-mix(in srgb,#19c3b1 6%,var(--surface))!important}
+.bts td.src{background:transparent!important}
+.bts td.src{font-size:0}
+.bts td.src::after{content:attr(data-src);font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:light-dark(#eef1f6,#1d2534);color:var(--mute)}
+.bts td.src.studio::after{background:#e5484d;color:#fff}
+.bts-x{background:light-dark(#cfd6e1,#334055);color:light-dark(#4a5568,#c9d3e6)}
+.bts-head{font:700 14px Inter,sans-serif}
+/* promo make list */
+.pmlh .b1{background:var(--hd);color:#fff;font:800 18px Manrope,sans-serif;text-align:left;padding:14px 16px 2px;border:0;border-radius:12px 12px 0 0}
+.pmlh .b2{background:var(--hd);color:#19c3b1;font:800 13px Inter,sans-serif;text-align:left;padding:0 16px 14px;border:0}
+.pml{font-family:Inter,system-ui,sans-serif;border:0;border-collapse:separate;border-spacing:0}
+.pml th{background:var(--surface2)!important;color:var(--mute)!important;border:0!important;border-bottom:1px solid var(--line)!important;font-weight:700;font-size:11.5px;padding:10px 6px;text-align:left}
+.pml td{border:0!important;border-bottom:1px solid var(--gl)!important;color:var(--ink)!important;background:var(--surface)}
+.pml tr.done td{background:light-dark(#f1fbf6,#12251d)!important}
+.pml tr.done td:first-child{box-shadow:inset 3px 0 0 #22c55e}
+.pml tr.grp td{background:var(--surface2)!important;height:6px;padding:0}
+.pml td.ttl{font-weight:600}
+.bts td.src,.bts tr.b-eb td.src{font-size:0!important}
+.bts td.src.studio{background:transparent!important}
+.bts tr.b-eb td.src::after{opacity:.6}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -556,7 +604,7 @@ function vSchedule(){
   const body=ROWS.map(([t,f])=>{const T=times(t);return `<tr><td class="t ta">${T.gmt}</td><td class="t ta">${T.bst}</td><td class="t tg k">${t}</td>${DAYS.map((_,d)=>{const ps=f(d);const lp=ps[ps.length-1];const lf=lp.fx?fixFill(lp.fx,t):entFill(((wd.cells||{})[d+'|'+t]||[]).slice(-1)[0]);return `<td style="background:#${lf}">${ps.map(p=>p.fx?`<div class="p" style="background:#${fixFill(p.fx,t)}">${esc(p.fx)}</div>`:slotHtml(wd,d,t,p.cap,bad)).join('')}</td>`}).join('')}<td class="t tg k">${t}</td><td class="t ta">${T.bst}</td><td class="t ta">${T.gmt}</td></tr>`}).join('');
   const pc=its.map(i=>`<tr><td>${chipS(i)}</td><td>${esc(i.title)}</td><td class="num">${eDur(i)}'</td><td class="num ${!counts[i.id]?'flag':''}">${counts[i.id]||0}</td></tr>`).join('');
   return head+(pstale?'<div class="warns" style="border-left-color:var(--warn)"><b>The pipeline changed after this week was finalised.</b> Rebuild unlocked slots if the change should go on air, then re-issue.</div>':'')+(stale?'<div class="warns" style="border-left-color:var(--warn)"><b>The planner changed after it was sent as final.</b> Re-issue it so staff get the current version.</div>':'')+(list.length?`<div class="warns"><b>${list.length} thing${list.length>1?'s':''} to check</b><ul>${list.slice(0,14).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<p class="okt">No clashes: slots fit, no same-slot repeats on consecutive days, every programme is placed.</p>')+
-  `<p class="note">Same layout and colours as the AITV weekly Excel. ★ marks a first run in its promoted slot; a red outline marks a clash.</p><div class="scroll"><table class="grid xl"><colgroup>${'<col style="width:56px">'.repeat(3)}${'<col>'.repeat(7)}${'<col style="width:56px">'.repeat(3)}</colgroup><thead>${th}</thead><tbody>${body}</tbody></table></div><h3>Plays this week</h3><div class="scroll" style="max-width:760px"><table class="stack"><thead><tr><th>Strand</th><th>Programme</th><th class="num">Dur</th><th class="num">Plays</th></tr></thead><tbody>${pc}</tbody></table></div>`;
+  `<p class="note">Same layout as the AITV weekly Excel; Download .xlsx keeps the sheet’s own colours. ★ marks a first run in its promoted slot; a red outline marks a clash.</p><div class="scroll"><table class="grid xl"><colgroup>${'<col style="width:56px">'.repeat(3)}${'<col>'.repeat(7)}${'<col style="width:56px">'.repeat(3)}</colgroup><thead>${th}</thead><tbody>${body}</tbody></table></div><h3>Plays this week</h3><div class="scroll" style="max-width:760px"><table class="stack"><thead><tr><th>Strand</th><th>Programme</th><th class="num">Dur</th><th class="num">Plays</th></tr></thead><tbody>${pc}</tbody></table></div>`;
 }
 function slotHtml(wd,d,t,cap,bad){const k=d+'|'+t;const arr=(wd.cells||{})[k]||[];const lk=(wd.locked||{})[k];
   const inner=arr.length?arr.map((e,i)=>{const it=e.id&&S.items.get(e.id);const c=it?colorOf(it):'#8a939e';const title=it?it.title:(e.txt||'(removed)');
@@ -574,7 +622,7 @@ function vPromo(){
   return `<div class="row"><div><span class="big">${rows.length-n}</span> <b>&nbsp;promos still to make for ${esc(monLab(M))}</b> <span class="muted">${n} of ${rows.length} have a media number</span></div><span class="sp"></span><button class="btn" data-act="xlsx-pml">Download promo make list (.xlsx)</button></div>
   <p class="note">Built automatically: the standing monthly promos, plus one set (day, TD, TN, Gen) per Uzbek Show episode as soon as it's in the pipeline. Typing the PRM media number marks that promo made. When every row for a programme has one, its promo shows as delivered and the promo team stops being chased.</p>
   ${due?`<h3>Programmes waiting on promos</h3><div class="scroll"><table class="stack"><thead><tr><th>Strand</th><th>Programme</th><th>First TX</th><th>Promo needed by</th><th>Status</th><th>Override</th></tr></thead><tbody>${due}</tbody></table></div>`:''}
-  <div class="scroll" style="margin-top:18px"><div class="pmlh" style="min-width:1180px"><div class="b1">AITV Monthly Promo Make List</div><div class="b2">${esc(MONS[+M.slice(5)-1]+'-'+M.slice(2,4))}</div></div><table class="pml" style="min-width:1180px"><thead><tr><th>Commissioned</th><th>By</th><th>Produced by</th><th>Required</th><th>Media number</th><th>Check</th><th class="num">Duration</th><th>Title</th><th>End board</th><th>Kabul time</th><th>Valid from</th><th>Valid to</th><th>Notes</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  <div class="scroll" style="margin-top:18px"><div class="pmlh" style="min-width:1180px"><div class="b1">Monthly Promo Make List</div><div class="b2">${esc(MONS[+M.slice(5)-1]+' '+M.slice(0,4))}</div></div><table class="pml" style="min-width:1180px"><thead><tr><th>Commissioned</th><th>By</th><th>Produced by</th><th>Required</th><th>Media number</th><th>Check</th><th class="num">Duration</th><th>Title</th><th>End board</th><th>Kabul time</th><th>Valid from</th><th>Valid to</th><th>Notes</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function vQC(){
   const its=windowItems(0,2).filter(i=>!isRepeat(i)||i.qcStatus);
@@ -609,7 +657,9 @@ function vSetup(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t
   <h3>Promo families</h3><p class="note">What the make list generates each month: show name, duration, monthly or per episode, and variants (title suffix, end board, Kabul time). Edit carefully; it must stay valid JSON.</p><textarea id="fams" style="min-height:220px">${esc(JSON.stringify(S.config.promoFamilies,null,1))}</textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="save-fams">Save promo families</button></div>
   <h3>Paste the monthly pipeline</h3><p class="note">Copy rows from the AITV Monthly Pipeline sheet, including the “W/C Sat 07 November 2026” header lines. Existing titles in a week are updated, new ones added.</p>
   <textarea id="imp" placeholder="W/C Sat 05 December 2026&#10;1,In-depth View: Taliban and Central Asia,12,,,,Sunday 1730K"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-act="import">Import pipeline</button><button class="btn" data-act="backup">Copy a backup of all data (JSON)</button><button class="btn" data-act="reset-demo">Reset demo data</button></div>`}
-function render(){if(!S.week)return;renderNav();renderWeekbar();const v={pipeline:vPipeline,schedule:vSchedule,daily:vDaily,integrations:vIntegrations,activity:vActivity,promo:vPromo,qc:vQC,ids:vIds,outbox:vOutbox,setup:vSetup}[S.view]||vPipeline;$('#main').innerHTML=v()}
+const UIK={'FF0000':'news','F70404':'news','FCD5B4':'g4','F8CBAD':'g4b','E6B8B7':'rpt','F2DCDB':'rpt','83CAEC':'prog'};
+const themeGrid=h=>h.replace(/background:#([0-9A-Fa-f]{6})/g,(m,x)=>'background:var(--k-'+(UIK[x.toUpperCase()]||'prog')+')');
+function render(){if(!S.week)return;renderNav();renderWeekbar();const v={pipeline:vPipeline,schedule:vSchedule,daily:vDaily,integrations:vIntegrations,activity:vActivity,promo:vPromo,qc:vQC,ids:vIds,outbox:vOutbox,setup:vSetup}[S.view]||vPipeline;const out=v();$('#main').innerHTML=S.view==='schedule'?themeGrid(out):out}
 
 /* import / export */
 function splitLine(l){if(l.includes('\t'))return l.split('\t');const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=false;else cur+=ch}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
@@ -695,7 +745,7 @@ function dayEvents(w,d,fill){
 function btsTable(w,d,fill){const ev=dayEvents(w,d,fill);const k0=6*3600;
   const rows=ev.map(e=>{const cls=e.type;const over=e.over?`Over (${durTC(e.over)})`:e.under?`Under (${durTC(e.under)})`:e.gap?`Gap to fill (${durTC(e.gap)})`:'';
     const title=e.type==='promo'&&e.emptyPromo?'<span class="bts-empty">Promo slot 30s</span>':e.emptyFlr?'<span class="bts-empty">FLR 1min filler</span>':e.type==='empty'?`<span class="bts-empty">${esc(e.title)}</span>`:(e.prem?'★ ':'')+esc(e.title)+(e.type==='eb'?' <span class="bts-plus">⊞</span>':'');
-    return `<tr class="b-${cls}${e.type==='prog'&&e.src!=='SRV1'?' b-live':''}"><td class="tc">${tcF(e.start+k0)}</td><td class="tc">${durTC(e.secs)}</td><td class="c">${e.del?'<span class="bts-x" aria-label="Delete">✕</span>':''}</td><td class="${e.type==='prog'?'b':''}">${title}</td><td class="c">${e.no||''}</td><td>${esc(e.media||'')}${e.missing?' <span class="bts-warn" title="No media ID">⚠ no ID</span>':''}</td><td class="src ${e.src==='SRV1'?'':'studio'}">${esc(e.src)}</td><td class="c">${e.type==='prog'?1:''}</td><td></td><td class="c">${e.type==='prog'?'☑':''}</td><td>${esc(e.media||'')}</td><td class="${e.over||e.gap?'flag':''}">${over}</td><td class="c">${e.type==='prog'?'':0}</td></tr>`}).join('');
+    return `<tr class="b-${cls}${e.type==='prog'&&e.src!=='SRV1'?' b-live':''}"><td class="tc">${tcF(e.start+k0)}</td><td class="tc">${durTC(e.secs)}</td><td class="c">${e.del?'<span class="bts-x" aria-label="Delete">✕</span>':''}</td><td class="${e.type==='prog'?'b':''}">${title}</td><td class="c">${e.no||''}</td><td>${esc(e.media||'')}${e.missing?' <span class="bts-warn" title="No media ID">⚠ no ID</span>':''}</td><td class="src ${e.src==='SRV1'?'':'studio'}" data-src="${esc(e.src)}">${esc(e.src)}</td><td class="c">${e.type==='prog'?1:''}</td><td></td><td class="c">${e.type==='prog'?'☑':''}</td><td>${esc(e.media||'')}</td><td class="${e.over||e.gap?'flag':''}">${over}</td><td class="c">${e.type==='prog'?'':0}</td></tr>`}).join('');
   const progs=ev.filter(e=>e.type==='prog').length,promos=ev.filter(e=>e.type==='promo'),filled=promos.filter(e=>!e.emptyPromo).length,gaps=ev.filter(e=>e.gap).length;
   return `<p class="note">${progs} programme events · ${promos.length} promo slots${fill?` (${filled} filled from the promo make list)`:' left empty for the promo scheduler'} · each break runs bumper, promos alternating with 1-min FLR fillers, buffer, ident${gaps?` · <span class="flag">${gaps} break${gaps>1?'s':''} longer than the break pattern (marked “Gap to fill”), usually a 12' programme alone in a 26' slot</span>`:''}.</p>
   <div class="scroll"><table class="bts"><thead><tr><th>Start</th><th>Duration</th><th>Delete</th><th>Title</th><th>#</th><th>Media</th><th>TX Source</th><th>Part</th><th>Sub-title</th><th>✓</th><th>Clip</th><th>Event Runs Over/Under</th><th>Secondary Events</th></tr></thead><tbody>${rows}</tbody></table></div>`}
