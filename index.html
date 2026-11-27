@@ -235,21 +235,6 @@ table.stack input.cell{min-width:0}
 .apipre{background:#0b1220;color:#cfe9e5;border-radius:12px;padding:14px 16px;font:12.5px/1.55 ui-monospace,Menlo,monospace;overflow:auto;max-height:340px;border:1px solid #1b2640}
 /* ---------- professional data surfaces (on-screen only; downloads keep AITV sheet colours) ---------- */
 :root{--k-news:light-dark(#fbe3e2,#3a1f24);--k-g4:light-dark(#f7eee2,#2f2a22);--k-g4b:light-dark(#f2e6d6,#2b261f);--k-rpt:light-dark(#efe7f6,#2a2436);--k-prog:light-dark(#e2f4f1,#14302d);--k-time:light-dark(#f3f5f9,#151b27);--k-kabul:light-dark(#e6f6f3,#123230);--hd:light-dark(#0f1b2d,#0b1220);--gl:light-dark(#e6eaf0,#243045);--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
-/* weekly grid */
-.grid.xl{font-family:Inter,system-ui,sans-serif;border-collapse:separate;border-spacing:0;border-radius:12px;overflow:hidden}
-.grid.xl th,.grid.xl td{border:0!important;border-right:1px solid var(--gl)!important;border-bottom:1px solid var(--gl)!important;color:var(--ink)!important}
-.grid.xl thead th{background:var(--hd)!important;color:#e9eef7!important;font-weight:700;font-size:12px;letter-spacing:.01em;padding:11px 6px;position:sticky;top:0;z-index:3}
-.grid.xl thead th.tg{background:#16243a!important;color:#9fb0c8!important}
-.grid.xl td.tg,.grid.xl td.ta{background:var(--k-time)!important;color:var(--mute)!important;font:500 11.5px var(--mono)}
-.grid.xl td.t.k{background:var(--k-kabul)!important;color:var(--ink)!important;font:700 12px var(--mono)}
-.grid.xl .p{border-top:1px solid var(--gl);font-size:11.5px;font-weight:500;padding:5px 6px}
-.grid.xl .p[style*="--k-news"]{color:light-dark(#8f2a2a,#ffb3b3)!important;font-weight:600}
-.grid.xl .ent{font-size:11.5px;font-weight:600;padding:6px 6px;border-left:3px solid #19c3b1;text-align:left}
-.grid.xl .ent+.ent{border-top:1px solid var(--gl)}
-.grid.xl .ent.prem{background:linear-gradient(90deg,rgba(25,195,177,.22),transparent)!important;border-left-color:#0f8f84}
-.grid.xl .slot:hover .ent{filter:none;background-color:color-mix(in srgb,#19c3b1 14%,transparent)}
-.grid.xl .lockic{background:transparent;color:var(--mute);font-size:10.5px}
-.grid.xl tbody tr:hover td.t{color:var(--ink)!important}
 /* BTS-style presentation schedule, own palette */
 .bts{font-family:Inter,system-ui,sans-serif;border-collapse:separate;border-spacing:0;color:var(--ink)}
 .bts thead th{background:var(--hd)!important;color:#e9eef7!important;border:0!important;font-weight:700;font-size:12px;padding:11px 8px;position:sticky;top:0;z-index:2;text-align:left}
@@ -604,7 +589,7 @@ function vSchedule(){
   const body=ROWS.map(([t,f])=>{const T=times(t);return `<tr><td class="t ta">${T.gmt}</td><td class="t ta">${T.bst}</td><td class="t tg k">${t}</td>${DAYS.map((_,d)=>{const ps=f(d);const lp=ps[ps.length-1];const lf=lp.fx?fixFill(lp.fx,t):entFill(((wd.cells||{})[d+'|'+t]||[]).slice(-1)[0]);return `<td style="background:#${lf}">${ps.map(p=>p.fx?`<div class="p" style="background:#${fixFill(p.fx,t)}">${esc(p.fx)}</div>`:slotHtml(wd,d,t,p.cap,bad)).join('')}</td>`}).join('')}<td class="t tg k">${t}</td><td class="t ta">${T.bst}</td><td class="t ta">${T.gmt}</td></tr>`}).join('');
   const pc=its.map(i=>`<tr><td>${chipS(i)}</td><td>${esc(i.title)}</td><td class="num">${eDur(i)}'</td><td class="num ${!counts[i.id]?'flag':''}">${counts[i.id]||0}</td></tr>`).join('');
   return head+(pstale?'<div class="warns" style="border-left-color:var(--warn)"><b>The pipeline changed after this week was finalised.</b> Rebuild unlocked slots if the change should go on air, then re-issue.</div>':'')+(stale?'<div class="warns" style="border-left-color:var(--warn)"><b>The planner changed after it was sent as final.</b> Re-issue it so staff get the current version.</div>':'')+(list.length?`<div class="warns"><b>${list.length} thing${list.length>1?'s':''} to check</b><ul>${list.slice(0,14).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<p class="okt">No clashes: slots fit, no same-slot repeats on consecutive days, every programme is placed.</p>')+
-  `<p class="note">Same layout as the AITV weekly Excel; Download .xlsx keeps the sheet’s own colours. ★ marks a first run in its promoted slot; a red outline marks a clash.</p><div class="scroll"><table class="grid xl"><colgroup>${'<col style="width:56px">'.repeat(3)}${'<col>'.repeat(7)}${'<col style="width:56px">'.repeat(3)}</colgroup><thead>${th}</thead><tbody>${body}</tbody></table></div><h3>Plays this week</h3><div class="scroll" style="max-width:760px"><table class="stack"><thead><tr><th>Strand</th><th>Programme</th><th class="num">Dur</th><th class="num">Plays</th></tr></thead><tbody>${pc}</tbody></table></div>`;
+  `<p class="note">Same layout and colours as the AITV weekly Excel. ★ marks a first run in its promoted slot; a red outline marks a clash.</p><div class="scroll"><table class="grid xl"><colgroup>${'<col style="width:56px">'.repeat(3)}${'<col>'.repeat(7)}${'<col style="width:56px">'.repeat(3)}</colgroup><thead>${th}</thead><tbody>${body}</tbody></table></div><h3>Plays this week</h3><div class="scroll" style="max-width:760px"><table class="stack"><thead><tr><th>Strand</th><th>Programme</th><th class="num">Dur</th><th class="num">Plays</th></tr></thead><tbody>${pc}</tbody></table></div>`;
 }
 function slotHtml(wd,d,t,cap,bad){const k=d+'|'+t;const arr=(wd.cells||{})[k]||[];const lk=(wd.locked||{})[k];
   const inner=arr.length?arr.map((e,i)=>{const it=e.id&&S.items.get(e.id);const c=it?colorOf(it):'#8a939e';const title=it?it.title:(e.txt||'(removed)');
@@ -659,7 +644,7 @@ function vSetup(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t
   <textarea id="imp" placeholder="W/C Sat 05 December 2026&#10;1,In-depth View: Taliban and Central Asia,12,,,,Sunday 1730K"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-act="import">Import pipeline</button><button class="btn" data-act="backup">Copy a backup of all data (JSON)</button><button class="btn" data-act="reset-demo">Reset demo data</button></div>`}
 const UIK={'FF0000':'news','F70404':'news','FCD5B4':'g4','F8CBAD':'g4b','E6B8B7':'rpt','F2DCDB':'rpt','83CAEC':'prog'};
 const themeGrid=h=>h.replace(/background:#([0-9A-Fa-f]{6})/g,(m,x)=>'background:var(--k-'+(UIK[x.toUpperCase()]||'prog')+')');
-function render(){if(!S.week)return;renderNav();renderWeekbar();const v={pipeline:vPipeline,schedule:vSchedule,daily:vDaily,integrations:vIntegrations,activity:vActivity,promo:vPromo,qc:vQC,ids:vIds,outbox:vOutbox,setup:vSetup}[S.view]||vPipeline;const out=v();$('#main').innerHTML=S.view==='schedule'?themeGrid(out):out}
+function render(){if(!S.week)return;renderNav();renderWeekbar();const v={pipeline:vPipeline,schedule:vSchedule,daily:vDaily,integrations:vIntegrations,activity:vActivity,promo:vPromo,qc:vQC,ids:vIds,outbox:vOutbox,setup:vSetup}[S.view]||vPipeline;const out=v();$('#main').innerHTML=S.view==='schedule'&&S.mode==='bts'?themeGrid(out):out}
 
 /* import / export */
 function splitLine(l){if(l.includes('\t'))return l.split('\t');const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=false;else cur+=ch}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
