@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AITV Programme Desk (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working desk tool for a TV channel: calm, exact, broadcast-clerical
+   IDEA: the playout rundown / transmission log, Kabul time down the side
+   PICTURE: the live weekly grid itself, coloured by strand, first runs starred
+   COLOUR and TYPE: white, ink #101418, warm yellow only on flag counts, strand hues as thin bars; Manrope
+   LAYOUT: dark masthead with tabs, week bar, then the working table full width */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e8ecf1);--mute:light-dark(#5b6470,#98a2ae);--line:light-dark(#e3e7ec,#2a313a);--soft:light-dark(#f4f6f8,#171c22);--fix:light-dark(#f8f9fb,#141920);--y:#ffd84a;--bad:light-dark(#c62828,#ff7a70);--ok:light-dark(#1b7f4b,#5ad18f);--warn:light-dark(#9a5300,#ffb357);--mast:#101418}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.mast{background:var(--mast);color:#e8ecf1;padding:14px max(3vw,16px) 0}
+.mast h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mast h1 small{font-weight:500;font-size:13px;color:#98a2ae}
+.sync{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:#232a33;color:#b9c2cc}
+.sync.live{background:#123a27;color:#7ee2a8}
+nav{display:flex;gap:2px;margin-top:12px;overflow-x:auto}
+nav a{flex:none;color:#b9c2cc;text-decoration:none;padding:10px 14px;font-weight:700;font-size:14px;border-radius:8px 8px 0 0;display:flex;gap:8px;align-items:center}
+nav a.on{background:var(--bg);color:var(--ink)}
+.badge{background:var(--y);color:#101418;border-radius:99px;font-size:11px;font-weight:800;padding:1px 7px}
+.weekbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px max(3vw,16px);border-bottom:1px solid var(--line)}
+.weekbar h2{margin:0;font-size:20px;font-weight:800}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto;font-size:13px;color:var(--mute)}
+.stats b{color:var(--ink)}
+main{padding:16px max(3vw,16px) 60px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 13px;font-weight:700;font-size:14px;cursor:pointer;min-height:40px;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.btn.ic{min-width:34px;padding:4px 8px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #2f6fed;outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+h3{font-size:17px;margin:22px 0 8px;font-weight:800}
+p.note{color:var(--mute);font-size:13px;margin:4px 0 12px;max-width:80ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;font-weight:700;color:var(--mute);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:4px 6px;vertical-align:middle;font-size:14px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.cell{width:100%;border:1px solid transparent;background:transparent;border-radius:6px;padding:6px 6px;font-size:14px;min-height:34px}
+.cell:hover{border-color:var(--line)}
+.cell:focus{border-color:#2f6fed;background:var(--bg)}
+input.cell.w-num{width:58px;text-align:right}
+select.cell{padding-right:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:3px;flex:none;background:var(--c,#5b6470)}
+.flag{color:var(--bad);font-weight:700}
+.okt{color:var(--ok);font-weight:700}
+.wt{color:var(--warn);font-weight:700}
+.muted{color:var(--mute)}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--mute)}
+/* grid */
+.grid{border-collapse:separate;border-spacing:0;min-width:1180px;table-layout:fixed}
+.grid th{position:sticky;top:0;background:var(--bg);z-index:2;text-align:center;font-size:13px;color:var(--ink);padding:8px 4px}
+.grid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;vertical-align:top;font-size:12.5px}
+.grid td.t{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12px;padding:6px 4px;text-align:center;white-space:nowrap;background:var(--soft)}
+.grid td.t.k{color:var(--ink);font-weight:800}
+.p{padding:4px 6px;line-height:1.3}
+.p.fx{color:var(--mute);background:var(--fix)}
+.slot{display:block;width:100%;text-align:left;border:0;background:transparent;cursor:pointer;padding:3px 4px;min-height:38px}
+.slot:hover{background:var(--soft)}
+.ent{display:block;border-left:4px solid var(--c,#8a939e);background:color-mix(in srgb,var(--c,#8a939e) 11%,transparent);padding:3px 6px;margin:2px 0;border-radius:0 5px 5px 0;line-height:1.28}
+.ent.txt{--c:#8a939e}
+.ent .d{color:var(--mute);font-size:11.5px;white-space:nowrap}
+.ent.prem{box-shadow:inset 0 0 0 1px var(--c)}
+.ent.prem::before{content:"★ First run · ";font-weight:800;font-size:11px}
+.ent.bad{outline:2px solid var(--bad);outline-offset:-2px}
+.slot .empty-s{color:var(--mute);font-style:italic;font-size:12px;padding:6px}
+.lockic{float:right;font-size:11px;color:var(--mute);font-weight:700}
+.warns{border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+.warns ul{margin:4px 0 0;padding-left:18px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:8px 0}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-top:4px solid var(--c,#8a939e);display:flex;flex-direction:column;gap:6px}
+.card h4{margin:0;font-size:16px;line-height:1.3}
+.card .meta{font-size:13px;color:var(--mute)}
+.card .tx{font-size:14px;font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.big{font-size:40px;font-weight:800;line-height:1;background:var(--y);color:#101418;padding:4px 10px;border-radius:8px;display:inline-block}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px 16px;max-width:1000px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+label.f input,label.f select,textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;background:var(--bg);color:var(--ink)}
+textarea{width:100%;min-height:160px;font-size:14px;font-family:ui-monospace,Menlo,monospace}
+.modal-bg{position:fixed;inset:0;background:rgba(10,14,18,.55);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;z-index:50;overflow:auto}
+.modal{background:var(--bg);border-radius:14px;max-width:640px;width:100%;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.modal h3{margin-top:0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px;z-index:60;max-width:90vw}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:6px 12px;font-weight:700;cursor:pointer;min-height:36px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stats{margin-left:0}}
+@media(prefers-reduced-motion:no-preference){.toast{animation:up .18s ease-out}@keyframes up{from{opacity:0;transform:translate(-50%,8px)}}}
+.ob{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;border-left:5px solid var(--c,#8a939e)}
+.ob pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--soft);border-radius:8px;padding:10px 12px;margin:0;max-height:320px;overflow:auto}
+.ob .subj{font-weight:800;font-size:15px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:6px 0 18px}
+.flow div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.flow b{display:block;font-size:22px;line-height:1.1}
+.pml td{font-size:12.5px;padding:2px 4px}
+.pml tr.grp td{background:var(--soft);height:8px;padding:0}
+.pml input.cell{font-size:12.5px;min-height:30px;padding:4px}
+.pml td.ttl{min-width:330px;font-weight:600}
+.final{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.final.stale{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+
+.grid.xl{font-family:Calibri,Carlito,Arial,sans-serif;min-width:1280px}
+.grid.xl th,.grid.xl td{border:1px solid #000;color:#000;background:#fff}
+.grid.xl th{font-size:12px;font-weight:600;padding:5px 3px}
+.grid.xl th.tg,.grid.xl td.tg{background:#92D050}.grid.xl td.ta{background:#FFC000}.grid.xl th.day{background:#9BBB59}
+.grid.xl td.t{color:#000;font-size:11.5px;padding:3px 2px;vertical-align:middle}.grid.xl td.t.k{font-weight:700}
+.grid.xl .p{color:#000;text-align:center;font-size:11.5px;padding:4px 4px;border-top:1px solid #000;line-height:1.25}
+.grid.xl td>.p:first-child,.grid.xl td>.slot:first-child{border-top:0}
+.grid.xl .slot{padding:0;min-height:0;border-top:1px solid #000;background:#83CAEC}
+.grid.xl .slot:hover{filter:brightness(.95)}
+.grid.xl .ent{display:block;border:0;border-radius:0;margin:0;padding:5px 4px;text-align:center;color:#000;font-size:11.5px;line-height:1.25;min-height:30px}
+.grid.xl .ent+.ent{border-top:1px solid #000}
+.grid.xl .ent.prem{box-shadow:none;font-weight:700}.grid.xl .ent.prem::before{content:none}
+.grid.xl .ent.bad{outline:3px solid #c00;outline-offset:-3px}
+.grid.xl .empty-s{color:#2b4b5c;font-style:italic;padding:0}
+.grid.xl .lockic{float:none;display:block;text-align:right;padding:1px 4px 0;background:#83CAEC;color:#000}
+.noid{display:inline-block;background:#fff;color:#c00;font-weight:700;font-size:10px;border-radius:3px;padding:0 3px}
+.pmlh .b1{background:#92D050;color:#fff;font:800 26px Calibri,Carlito,Arial,sans-serif;text-align:center;padding:2px;border:1px solid #000;border-bottom:0}
+.pmlh .b2{background:#4F6228;color:#fff;font:800 34px Calibri,Carlito,Arial,sans-serif;text-align:center;padding:2px;border:1px solid #000}
+.pml{font-family:Calibri,Carlito,Arial,sans-serif;border:1px solid #000}
+.pml th{background:#D9D9D9;color:#000;border:1px solid #000;font-size:11.5px}
+.pml td{border-left:1px solid #000;border-right:1px solid #000;border-bottom:1px solid #c9c9c9;color:inherit}
+.pml tr.done td{background:#A9D08E;color:#000}.pml tr.done input{color:#000}
+.pml tr.grp td{background:#808080;height:12px}
+
+.grid.xl .p,.grid.xl .ent,.grid.xl td,.grid.xl th{color:#000!important}
+.grid.xl .slot{background:transparent}
+
+.bts-head{background:#fff;color:#000;border:1px solid #d6d6d6;padding:10px 12px;font:13px Arial,Helvetica,sans-serif;margin-bottom:8px}
+.bts-bar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font:13px Arial,Helvetica,sans-serif;padding:8px 12px;border:1px solid var(--line);margin-bottom:10px}
+.bts{font:12.5px Arial,Helvetica,sans-serif;min-width:1250px;color:#000}
+.bts th{background:#d9d9d9;color:#222;border:1px solid #bfbfbf;text-align:center;font-weight:400;padding:8px 6px}
+.bts td{border-bottom:1px solid #e3e3e3;border-right:1px solid #ececec;padding:5px 6px;height:27px;background:#fff;color:#000;white-space:nowrap;font-size:12.5px}
+.bts td.tc{font-variant-numeric:tabular-nums}.bts td.c{text-align:center}.bts td.b{font-weight:700}
+.bts tr.b-prog td,.bts tr.b-empty td{background:#CCFFCC}.bts tr.b-eb td{background:#E3FFF6}.bts tr.b-bump td{background:#FFFF99}.bts tr.b-buf td{background:#00FF6A}.bts tr.b-flr td{background:#99FF00}
+.bts td.src{background:#FFFF66!important}.bts td.src.studio{background:#109A10!important;color:#000}
+.bts-x{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#555;color:#fff;font-size:9px}
+.bts-empty{color:#7a7a7a;font-style:italic}.bts-warn{color:#b26a00;font-weight:700}.bts-plus{color:#666}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="mast">
+  <h1>AITV Programme Desk <small>Pipeline → planner → promos, QC, media IDs → emails, automatically</small> <span id="sync" class="sync">Connecting…</span> <span class="sync" style="background:#ffd84a;color:#101418">MOCK · no emails are sent</span></h1>
+  <nav id="nav"></nav>
+</header>
+<div class="weekbar" id="weekbar"></div>
+<main id="main"><div class="empty">Loading the pipeline…</div></main>
+<div id="layer"></div>
+
+<script>
+{
+const S={items:new Map(),weeks:new Map(),promos:new Map(),notices:new Map(),outbox:new Map(),config:null,db:null,loaded:false,view:'pipeline',week:null,sender:null};
+/*ENGINE-START*/
+/* Pure rules engine: reads the shared state S (items, weeks, promos, notices, outbox, config) and never touches the page.
+   The weekday auto-sender runs this same block in Node, so keep it free of DOM calls. */
+const DAYS=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+const DAYL=['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
+const MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const N26="AITV News (26')",GA="G4 - News A (13')",GB="G4 - News B (13')",TOD="Talk of the Day (42')",DEED="Deedgah (Talkshow AITV) (42')",MR="Madar (26') - rpt",VRPT="Vadi Reghabat (26') - rpt";
+const fx=s=>({fx:s}),sl=c=>({cap:c});
+const ROWS=[
+['06:00',()=>[fx(N26)]],['06:30',()=>[fx(GA),fx(GB)]],['07:00',()=>[fx(N26)]],['07:30',()=>[sl(26)]],
+['08:00',()=>[fx("AITV News (56')")]],['09:00',()=>[fx(TOD)]],['09:45',()=>[fx(GA)]],['10:00',()=>[fx(N26)]],
+['10:30',()=>[sl(26)]],['11:00',()=>[fx("AITV News (3')"),fx("Sparrana (Pashto Talkshow) (54') Rpt")]],['12:00',()=>[fx(N26)]],
+['12:30',()=>[fx(GA),fx(GB)]],['13:00',()=>[fx("AITV News (3')"),sl(25),fx(GA),fx(GB)]],['14:00',()=>[fx("AITV News (42')")]],
+['14:45',()=>[fx("Sports News B (12')")]],['15:00',()=>[fx(N26)]],['15:30',()=>[sl(26)]],['16:00',()=>[fx(TOD)]],
+['16:45',()=>[fx(GA)]],['17:00',()=>[fx("AITV News (12')"),fx("Sports News B (12')")]],['17:30',()=>[sl(26)]],
+['18:00',()=>[fx("AITV News (42')")]],['18:45',()=>[fx("Sports News C (12')")]],['19:00',()=>[fx(N26)]],
+['19:30',()=>[fx("Sports News D (12')"),fx(GA)]],['20:00',d=>d<5?[fx(DEED)]:[sl(26)]],
+['20:30',d=>d<5?[fx(GB)]:d===5?[sl(26),fx(GB)]:[sl(26)]],['21:00',()=>[fx("AITV News - DC/LDN Co Pres (42')")]],
+['21:45',()=>[fx(GA)]],['22:00',()=>[fx("Sparrana (Pashto Talkshow) (54')")]],['23:00',()=>[fx("Madar (26')")]],
+['23:30',()=>[sl(26)]],['00:00',d=>d===0?[sl(13),fx(GB)]:d===6?[fx(VRPT)]:[fx(GA),fx(GB)]],['00:30',()=>[fx(MR)]],
+['01:00',()=>[fx(TOD)]],['01:45',()=>[fx(GA)]],['02:00',d=>d<5?[fx(DEED)]:[sl(d===6?40:26)]],
+['02:30',d=>d===5?[sl(26)]:[fx(GB)]],['03:00',()=>[fx(MR)]],['03:30',()=>[fx(GA),fx(GB)]],
+['04:00',()=>[fx("Sparrana (Pashto Talkshow) (54') Rpt")]],['05:00',()=>[fx(MR)]],['05:30',d=>d===6?[fx(VRPT)]:[fx(GA),fx(GB)]]
+];
+const RI=Object.fromEntries(ROWS.map((r,i)=>[r[0],i]));
+const V=(suffix,eb,k)=>({suffix,eb,k});
+const DEF_CONFIG={
+  appUrl:'',
+  strands:[
+    {key:'idv',name:'In-depth View',match:'in-depth view',day:1,times:['17:30']},
+    {key:'si',name:'Special Interview',match:'special interview',day:4,times:['17:30']},
+    {key:'votu',name:'Voice of the Uzbeks',match:'voice of the uzbeks',day:5,times:['17:30','23:30']},
+    {key:'yd',name:'Yare Dyar',match:'yare dyar',day:6,times:['17:30']},
+    {key:'vadi',name:'Vadi Reghabat',match:'vadi',day:6,times:['20:00']}
+  ],
+  plays:6,liveSources:'AITV News',promoLead:3,editLead:2,qcLead:2,chaseDays:2,vadiDefault:'Vadi Ragbat',
+  contacts:{rights:{name:'',email:''},promo:{name:'',email:''},editor:{name:'',email:''},media:{name:'',email:''},staff:'',planner:''},
+  promoFamilies:[
+    {key:'si',show:'Special Interview Refresh',dur:60,cadence:'monthly',strand:'si',variants:[V('Wednesday','Wednesday','1730K'),V('TD 1730K','TD','1730K'),V('Gen','Gen','')]},
+    {key:'tod',show:'Talk of the Day',dur:30,cadence:'monthly',variants:[V('Daily 1600K','Daily','1600K'),V('Gen','Gen','')]},
+    {key:'deed',show:'Deedgah',dur:30,cadence:'monthly',variants:[V('Sat to Wed','Saturday to Wed','2000K'),V('Gen','Gen','')]},
+    {key:'vadi',show:'Vadi Reghabat Refresh',dur:30,cadence:'monthly',strand:'vadi',variants:[V('Friday','Friday','2000K'),V('TN 2000K','TN','2000K'),V('Gen','Gen','')]},
+    {key:'spar',show:'Sparrana',dur:30,cadence:'monthly',variants:[V('Every night 2200K','Every Night','2200K'),V('Gen','Gen','')]},
+    {key:'madar',show:'Madar',dur:30,cadence:'monthly',variants:[V('Nightly 2300K','Nightly','2300K'),V('Gen','Gen','')]},
+    {key:'nexp',show:'News Explainer In Depth',dur:30,cadence:'monthly',variants:[V('','','')]},
+    {key:'yd',show:'Yare Dyar Season4',dur:30,cadence:'monthly',strand:'yd',variants:[V('Friday','Friday','1730K'),V('TD 1730K','TD','1730K'),V('Gen','Gen','')]},
+    {key:'copres',show:'Co Pres',dur:30,cadence:'monthly',variants:[V('Nightly 2100K','Nightly','2100K'),V('Gen','Gen','')]},
+    {key:'brand',show:'Brand Spot',dur:30,cadence:'monthly',variants:[V('','','')]},
+    {key:'corr',show:'Correspondent Brand',dur:30,cadence:'monthly',variants:[V('','','')]},
+    {key:'idv',show:'In Depth View Series',dur:30,cadence:'monthly',strand:'idv',variants:[V('Sunday','Sunday','1730K'),V('TD 1730K','TD','1730K'),V('Gen','Gen','')]},
+    {key:'morn',show:'Morning News Khatera',dur:30,cadence:'monthly',variants:[V('','','')]},
+    {key:'social',show:'Social Media Refresh',dur:30,cadence:'monthly',variants:[V('','','')]},
+    {key:'votu',show:'Uzbek Show',dur:30,cadence:'episode',strand:'votu',variants:[V('Thursday','Thursday','1730K, 2330K'),V('TD 1730K','TD','1730K, 2330K'),V('TN 2330K','TN','2330K'),V('Gen','Gen','')]}
+  ]
+};
+const ROLES={rights:'Rights manager (media IDs)',promo:'Promo team',editor:'Editor',media:'Media manager (QC durations)',staff:'All staff'};
+const DELIV=['','Delivered','Repeat','Awaiting','Dropped'],PROMO=['','Generic','Bespoke','TBC','No promo'],PROD=['','In production','Post-production','Completed'];
+const QCS=['Awaiting delivery','Ready for QC','Passed','Failed','Not required'],PROS=['','Not started','In edit','Delivered','Not required'];
+function mergeConfig(c){c=JSON.parse(JSON.stringify(c||{}));const d=JSON.parse(JSON.stringify(DEF_CONFIG));const out={...d,...c};
+  out.contacts={...d.contacts,...(c.contacts||{})};for(const r of ['rights','promo','editor','media'])out.contacts[r]={name:'',email:'',...(out.contacts[r]||{})};
+  if(!Array.isArray(out.strands)||!out.strands.length)out.strands=d.strands;if(!Array.isArray(out.promoFamilies)||!out.promoFamilies.length)out.promoFamilies=d.promoFamilies;return out}
+
+/* dates (Kabul is UTC+4:30 all year) */
+const iso=d=>d.toISOString().slice(0,10);
+const isoD=ts=>new Date(ts).toISOString().slice(0,10);
+const addDays=(w,n)=>{const [y,m,d]=w.split('-').map(Number);return iso(new Date(Date.UTC(y,m-1,d+n)))};
+const satOf=dt=>{const d=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate()));d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+1)%7);return iso(d)};
+const wkLabel=w=>{const [y,m,d]=w.split('-').map(Number);return 'W/C Sat '+String(d).padStart(2,'0')+' '+MONS[m-1]+' '+y};
+const dayDate=(w,d)=>{const [,m,dd]=addDays(w,d).split('-');return dd+'/'+m};
+function txDate(w,d,t){const [y,m,dd]=w.split('-').map(Number);const [hh,mm]=t.split(':').map(Number);return new Date(Date.UTC(y,m-1,dd+d+(hh<6?1:0),hh,mm)-270*60000)}
+const hm=(dt,tz)=>new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).format(dt);
+function txText(w,d,t){const dt=txDate(w,d,t);const [y,m,dd]=w.split('-').map(Number);const cal=new Date(Date.UTC(y,m-1,dd+d));return `${DAYS[d]} ${String(cal.getUTCDate()).padStart(2,'0')} ${MONS[cal.getUTCMonth()]} ${t} Kabul (${hm(dt,'Europe/London')} UK)`}
+const dateOnly=ts=>{const d=new Date(ts+270*60000);return `${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2,'0')} ${MONS[d.getUTCMonth()]}`};
+const kabulIso=ts=>isoD(ts+270*60000);
+const monLab=M=>{const [y,m]=M.split('-');return MONS[+m-1]+y.slice(2)};
+
+/* items */
+const strandOf=it=>{const t=(it.title||'').toLowerCase();return S.config.strands.find(s=>s.match&&t.includes(s.match.toLowerCase()))||null};
+function parseDur(v){if(v==null||v==='')return null;const s=String(v).trim();if(/^\d+(\.\d+)?$/.test(s))return +s;const p=s.split(':').map(Number);if(p.some(isNaN))return null;if(p.length===2)return p[0]+p[1]/60;if(p.length===3)return p[0]*60+p[1]+p[2]/60;return null}
+const eDur=it=>{const q=parseDur(it.qcDur);return q?Math.ceil(q-0.05):(+it.dur||0)};
+const itemsOf=w=>[...S.items.values()].filter(i=>i.week===w).sort((a,b)=>(a.order||0)-(b.order||0));
+const isRepeat=it=>/repeat/i.test(it.delivery||'');
+const active=it=>!/dropped/i.test(it.delivery||'');
+const slotText=it=>{const s=strandOf(it);return s?`${DAYL[s.day]} ${s.times.map(t=>t.replace(':','')+'K').join(', ')}`:'—'};
+const qcOf=it=>it.qcStatus||(isRepeat(it)?'Not required':(/delivered/i.test(it.delivery||'')||/completed/i.test(it.prod||''))?'Ready for QC':'Awaiting delivery');
+const needsPromo=it=>{if(/no promo/i.test(it.promo||''))return false;return (!!strandOf(it)&&!isRepeat(it))||/generic|bespoke|tbc/i.test(it.promo||'')};
+function airings(it){const out=[];for(const wk of [it.week,addDays(it.week,7)]){const wd=S.weeks.get(wk);if(!wd)continue;for(const [k,arr] of Object.entries(wd.cells||{})){(arr||[]).forEach(e=>{if(e&&e.id===it.id){const [d,t]=k.split('|');out.push({w:wk,d:+d,t,ts:+txDate(wk,+d,t)})}})}}return out.sort((a,b)=>a.ts-b.ts)}
+function firstTx(it){const s=strandOf(it);if(s&&!isRepeat(it))return {w:it.week,d:s.day,t:s.times[0],ts:+txDate(it.week,s.day,s.times[0])};const a=airings(it);return a.length?a[0]:null}
+const txOf=a=>a?txText(a.w,a.d,a.t):'not scheduled yet';
+const isPlaceholder=t=>{t=String(t||'').trim();return !t||/:\s*$/.test(t)||/\bTBC\b/i.test(t)||/^(S4C Doc|Yare Dyar S\d+|Voice of the Uzbeks|In-depth View|Special Interview)$/i.test(t)};
+const epTag=t=>{const m=String(t||'').match(/\bep\.?\s*0*(\d+)/i);return m?'Ep'+String(m[1]).padStart(2,'0'):''};
+
+/* schedule generator */
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const SLOTS=(()=>{const out=[];for(let d=0;d<7;d++)ROWS.forEach(([t,f],ri)=>f(d).forEach(p=>{if(p.cap)out.push({d,t,ri,cap:p.cap,key:d+'|'+t})}));return out})();
+const SLOTMAP=Object.fromEntries(SLOTS.map(s=>[s.key,s]));
+function generate(w,seed){
+  const old=S.weeks.get(w)||{week:w,cells:{},locked:{}};
+  const cells={};const locked={...(old.locked||{})};
+  for(const k in locked)if(locked[k]&&old.cells&&old.cells[k])cells[k]=JSON.parse(JSON.stringify(old.cells[k]));
+  const cur=itemsOf(w).filter(active);
+  const curStr=new Set(cur.filter(i=>!isRepeat(i)).map(i=>strandOf(i)?.key).filter(Boolean));
+  const prev=itemsOf(addDays(w,-7)).filter(i=>active(i)&&strandOf(i)&&!isRepeat(i));
+  const pool=[...cur,...prev];const R=rng(seed||1);const plays={};const pos={};
+  const put=(k,id)=>{plays[id]=(plays[id]||0)+1;const [d,t]=k.split('|');(pos[id]=pos[id]||[]).push({d:+d,ri:RI[t]})};
+  for(const k in cells)cells[k].forEach(e=>e.id&&put(k,e.id));
+  for(const it of cur){const s=strandOf(it);if(!s||isRepeat(it))continue;for(const t of s.times){const k=s.day+'|'+t;if(!SLOTMAP[k]||locked[k])continue;cells[k]=[{id:it.id,prem:true}];put(k,it.id)}}
+  const vs=S.config.strands.find(s=>s.key==='vadi');
+  if(vs&&!curStr.has('vadi')){const k=vs.day+'|'+vs.times[0];if(SLOTMAP[k]&&!locked[k]&&!cells[k])cells[k]=[{txt:S.config.vadiDefault||'Vadi Ragbat',prem:true}]}
+  const target=Math.max(1,+S.config.plays||6);
+  function ok(it,s,rem){const id=it.id;const st=strandOf(it);const isPrev=it.week!==w;
+    if(eDur(it)>rem+1)return false;
+    if(isPrev){if(curStr.has(st.key)){const pi=RI[st.times[0]];if(s.d>st.day||(s.d===st.day&&s.ri>=pi))return false}}
+    else if(st&&!isRepeat(it)){const pi=RI[st.times[0]];if(s.d<st.day||(s.d===st.day&&s.ri<=pi))return false}
+    if((cells[s.key]||[]).some(e=>e.id===id))return false;
+    for(const dd of [s.d-1,s.d+1]){if(dd<0||dd>6)continue;if((cells[dd+'|'+s.t]||[]).some(e=>e.id===id))return false}
+    const same=(pos[id]||[]).filter(p=>p.d===s.d);if(same.length>=2||same.some(p=>Math.abs(p.ri-s.ri)<6))return false;return true}
+  function pick(s,rem){let best=null,bs=1e9;for(const it of pool){if(!ok(it,s,rem))continue;const p=plays[it.id]||0;let sc=p/target+(it.week!==w?0.35:0)+R()*0.3;if(p>=target)sc+=5;if(eDur(it)>=rem-2)sc-=0.08;if(sc<bs){bs=sc;best=it}}return best}
+  for(const s of SLOTS){if(locked[s.key]||cells[s.key])continue;const a=pick(s,s.cap);if(!a)continue;cells[s.key]=[{id:a.id}];put(s.key,a.id);
+    const rem=s.cap-eDur(a);if(rem>=11){const b=pick(s,rem);if(b){cells[s.key].push({id:b.id});put(s.key,b.id)}}}
+  return {...old,week:w,cells,locked,generatedAt:Date.now(),seed:seed||1};
+}
+const cellsHash=wd=>{const s=JSON.stringify(Object.keys(wd.cells||{}).sort().map(k=>[k,(wd.cells[k]||[]).map(e=>e.id||e.txt)]));let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return String(h)};
+
+/* promo make list */
+const _prc={};function resetCache(){for(const k in _prc)delete _prc[k]}
+function promoRows(M){if(_prc[M])return _prc[M];
+  const out=[];const [y,m]=M.split('-').map(Number);const mStart=Date.UTC(y,m-1,1),mEnd=Date.UTC(y,m,0);const day=864e5;const lead=(+S.config.promoLead||3)*day;
+  const row=(f,ep,vi,v,itemId,req,from,to)=>{const id=`${M}_${f.key}_${ep||'m'}_${vi}`.replace(/[^A-Za-z0-9_\-.]/g,'');const st=S.promos.get(id)||{};
+    return {...st,id,M,fam:f.key,famShow:f.show,ep,itemId,dur:+f.dur||30,title:['Promo',f.dur,'AITV',f.show,ep,monLab(M),v.suffix].filter(Boolean).join(' '),eb:v.eb,k:v.k,req:isoD(req),from:isoD(from),to:isoD(to)}};
+  for(const f of S.config.promoFamilies){
+    if(f.cadence==='episode'){
+      const eps=[...S.items.values()].filter(it=>active(it)&&!isRepeat(it)&&strandOf(it)?.key===f.strand).map(it=>({it,ft:firstTx(it)})).filter(x=>x.ft&&kabulIso(x.ft.ts).slice(0,7)===M).sort((a,b)=>a.ft.ts-b.ft.ts);
+      for(const {it,ft} of eps){const ep=epTag(it.title)||('W'+it.week.slice(5).replace('-',''));f.variants.forEach((v,vi)=>out.push(row(f,ep,vi,v,it.id,ft.ts-lead,ft.ts-7*day,/^gen/i.test(v.suffix)?ft.ts+6*day:ft.ts)))}
+    } else f.variants.forEach((v,vi)=>out.push(row(f,'',vi,v,null,mStart-lead,mStart,mEnd)));
+  }
+  return _prc[M]=out;
+}
+function promoRowsFor(it){const s=strandOf(it);const ft=firstTx(it);if(!s||!ft)return [];const fams=S.config.promoFamilies.filter(f=>f.strand===s.key).map(f=>f.key);if(!fams.length)return [];
+  return promoRows(kabulIso(ft.ts).slice(0,7)).filter(r=>fams.includes(r.fam)&&(!r.itemId||r.itemId===it.id))}
+function promoOf(it){if(it.promoStatus)return it.promoStatus;if(!needsPromo(it))return 'Not required';const rs=promoRowsFor(it);if(!rs.length)return 'Not started';const done=rs.filter(r=>String(r.media||'').trim()).length;return done===rs.length?'Delivered':done?'In edit':'Not started'}
+
+/* automation: tasks → one digest email per role per day */
+function buildTasks(now){
+  const cfg=S.config;const day=864e5;const cur=satOf(new Date(now+270*60000));const T=[];
+  const wks=(a,b)=>{const s=new Set();for(let n=a;n<=b;n++)s.add(addDays(cur,7*n));return s};const w14=wks(-1,3),w02=wks(0,2);
+  for(const it of S.items.values()){
+    if(!active(it)||isPlaceholder(it.title))continue;
+    const ft=firstTx(it);const ts=ft?ft.ts:null;const upcoming=ts!=null?ts>now-day:Date.parse(addDays(it.week,7)+'T00:00:00Z')>now;const first=!isRepeat(it);
+    const base={item:it,tx:txOf(ft),ts};
+    if(w14.has(it.week)&&!String(it.houseId||'').trim())T.push({...base,key:'id-'+it.id,role:'rights',due:ts?ts-3*day:null});
+    if(w02.has(it.week)&&upcoming&&needsPromo(it)&&!['Delivered','Not required'].includes(promoOf(it)))T.push({...base,key:'promo-'+it.id,role:'promo',due:ts?ts-(+cfg.promoLead||3)*day:null});
+    if(w02.has(it.week)&&upcoming&&first&&!/completed/i.test(it.prod||'')&&!/delivered/i.test(it.delivery||''))T.push({...base,key:'edit-'+it.id,role:'editor',due:ts?ts-(+cfg.editLead||2)*day:null});
+    if(w02.has(it.week)&&upcoming&&first&&(/completed/i.test(it.prod||'')||/delivered/i.test(it.delivery||''))&&!parseDur(it.qcDur))T.push({...base,key:'dur-'+it.id,role:'media',due:ts?ts-(+cfg.qcLead||2)*day:null});
+  }
+  const nm=kabulIso(now+10*day).slice(0,7);
+  const std=promoRows(nm).filter(r=>!r.itemId&&!String(r.media||'').trim());
+  if(std.length)T.push({key:'pml-'+nm,role:'promo',month:nm,rows:std,due:Date.UTC(+nm.slice(0,4),+nm.slice(5)-1,1)-(+cfg.promoLead||3)*day});
+  return T;
+}
+function roleTo(role){const c=S.config.contacts;if(role==='staff')return {name:'All staff',email:String(c.staff||'').replace(/[;\s]+/g,',').replace(/,+/g,',').replace(/^,|,$/g,'')};return c[role]||{name:'',email:''}}
+function itemLines(t,role){const it=t.item;const cfg=S.config;const day=864e5;const L=[`${it.title}`,`   ${wkLabel(it.week)} · First TX ${t.tx} · ${eDur(it)}'`];
+  if(role==='rights')L.push(`   Supplier: ${it.supplier||'not set'} · Delivery: ${it.delivery||'not set'} · Production: ${it.prod||'not set'}`);
+  if(role==='promo'){L.push(`   Promo: ${it.promo||'Generic'} · needed by ${t.ts?dateOnly(t.ts-(+cfg.promoLead||3)*day):'TBC'} · media ID ${it.houseId||'MISSING'}`);promoRowsFor(it).filter(r=>!String(r.media||'').trim()).forEach(r=>L.push(`   – ${r.title}  [end board: ${r.eb||'—'}${r.k?' · '+r.k:''}]`))}
+  if(role==='editor')L.push(`   Edit deadline: ${t.ts?dateOnly(t.ts-(+cfg.editLead||2)*day):'TBC'} · Supplier: ${it.supplier||'not set'} · Production: ${it.prod||'not set'}`);
+  if(role==='media')L.push(`   Media ID: ${it.houseId||'MISSING'} · Pipeline duration ${it.dur||'?'}' · please send the actual duration after QC (mm:ss)`);
+  return L.join('\n')}
+const INTRO={rights:'Please allocate media IDs for the programmes below. They are in the AITV pipeline without an ID.',promo:'These AITV promos are needed. The make-list titles are listed under each programme.',editor:'These AITV programmes need to be edited and delivered by the deadline shown.',media:'These AITV programmes have been delivered but their QC duration is not in the pipeline yet. Please confirm the actual duration for each.'};
+const LINKS={rights:'ids',promo:'promo',editor:'pipeline',media:'qc'};
+function digest(role,list,today){
+  const c=roleTo(role);const n=list.filter(t=>t.kind==='new'),r=list.filter(t=>t.kind==='chase');const url=S.config.appUrl||'';
+  const sec=(h,arr)=>arr.length?`${h}\n\n`+arr.map((t,i)=>t.item?`${i+1}. ${itemLines(t,role)}`:`${i+1}. Monthly standing promos for ${monLab(t.month)}:\n`+t.rows.map(x=>`   – ${x.title}  [end board: ${x.eb||'—'}${x.k?' · '+x.k:''}]`).join('\n')).join('\n\n')+'\n\n':'';
+  const body=`Hi ${c.name||'there'},\n\n${INTRO[role]}\n\n${sec('NEW',n)}${sec('REMINDER (still outstanding)',r)}${url?`Update it in the AITV Programme Desk: ${url}#${LINKS[role]}\n\n`:''}Thanks,\n${S.config.contacts.planner||'AITV Planning'}\n(Sent by the AITV Programme Desk)`;
+  const subject=`AITV ${ROLES[role]}: ${n.length?n.length+' new':''}${n.length&&r.length?', ':''}${r.length?r.length+' reminder'+(r.length>1?'s':''):''} · ${dateOnly(Date.parse(today+'T06:00:00Z'))}`;
+  return {role,to:c.email||'',toName:c.name||'',subject,body,keys:list.map(t=>t.key)};
+}
+function weekSummary(w){const wd=S.weeks.get(w)||{cells:{}};const firsts=itemsOf(w).filter(i=>active(i)&&!isRepeat(i));
+  let s=`FIRST RUNS\n${firsts.map(i=>`- ${i.title} · ${txOf(firstTx(i))} · ${eDur(i)}' · ID ${i.houseId||'MISSING'}`).join('\n')||'- none'}\n\nPROGRAMME SLOTS (Kabul)\n`;
+  for(let d=0;d<7;d++){s+=`\n${DAYL[d]} ${dayDate(w,d)}\n`;SLOTS.filter(x=>x.d===d).forEach(x=>{const arr=(wd.cells||{})[x.key]||[];if(arr.length)s+=`  ${x.t}  ${arr.map(e=>{const it=e.id&&S.items.get(e.id);return it?it.title:(e.txt||'')}).join(' + ')}\n`})}
+  return s}
+function buildOutbox(now){
+  const today=kabulIso(now);const chase=(+S.config.chaseDays||2)*864e5;const sel={};
+  for(const t of buildTasks(now)){const n=S.notices.get(t.key);let kind=null;
+    if(!n)kind='new';else if(now-(n.lastSentAt||0)>=chase-36e5&&(t.due==null||t.due-now<=2*864e5))kind='chase';
+    if(kind)(sel[t.role]=sel[t.role]||[]).push({...t,kind})}
+  const out=[];
+  for(const role of Object.keys(sel)){if([...S.outbox.values()].some(o=>o.date===today&&o.role===role&&o.status==='held'))continue;const list=sel[role].sort((a,b)=>(a.ts||a.due||9e15)-(b.ts||b.due||9e15));let id=`${today}-${role}`;let k=2;
+    while(S.outbox.get(id)&&!['queued'].includes(S.outbox.get(id).status)){id=`${today}-${role}-${k++}`}
+    out.push({id,date:today,status:'queued',...digest(role,list,today)})}
+  for(const wd of S.weeks.values()){if(wd.status!=='final'||!wd.finalVersion)continue;const id=`final-${wd.week}-v${wd.finalVersion}`;if(S.outbox.get(id))continue;if(wd.week<addDays(satOf(new Date(now)),-7))continue;
+    const c=roleTo('staff');const v=wd.finalVersion;
+    out.push({id,date:today,status:'queued',role:'staff',to:c.email,toName:'All staff',keys:['final-'+wd.week+'-v'+v],
+      subject:`AITV final weekly planner${v>1?' (updated v'+v+')':''}: ${wkLabel(wd.week)}`,
+      body:`Hi all,\n\n${v>1?'The final planner has been UPDATED. This version replaces the earlier one.':'Here is the final AITV planner for next week.'} ${wkLabel(wd.week)} to Fri ${dayDate(wd.week,6)}.\n\n${S.config.appUrl?`Live planner and .xlsx download: ${S.config.appUrl}#schedule\n\n`:''}${weekSummary(wd.week)}\nThanks,\n${S.config.contacts.planner||'AITV Planning'}\n(Sent by the AITV Programme Desk)`})}
+  return out;
+}
+/*ENGINE-END*/
+
+/* ---------- UI (page only) ---------- */
+S.config=mergeConfig({});
+const COLORS={idv:'#2f6fed',si:'#d9480f',votu:'#0b8a6a',yd:'#8e44ad',vadi:'#c2185b'};
+const RCOL={rights:'#c62828',promo:'#2f6fed',editor:'#8e44ad',media:'#0b8a6a',staff:'#101418'};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const colorOf=it=>{const s=it&&strandOf(it);return s?(COLORS[s.key]||'#5b6470'):'#8a939e'};
+const XC={red:'FF0000',red2:'F70404',peach:'FCD5B4',peach2:'F8CBAD',pink:'E6B8B7',pink2:'F2DCDB',blue:'83CAEC',green:'92D050',amber:'FFC000',olive:'9BBB59',grey:'D9D9D9',sep:'808080',done:'A9D08E',dgreen:'4F6228'};
+function fixFill(txt,t){if(/^G4 - News B/.test(txt))return XC.peach2;if(/^G4/.test(txt)||/Talk of the Day/.test(txt))return XC.peach;if(/Sparrana/.test(txt))return /rpt/i.test(txt)?XC.peach:XC.red2;if(/Madar/.test(txt))return /rpt/i.test(txt)?XC.pink:XC.red;if(/Vadi/i.test(txt))return /rpt/i.test(txt)?XC.pink2:XC.red;if(/Deedgah/.test(txt))return t==='02:00'?XC.peach:XC.red;return XC.red}
+const offT=(t,m)=>{const [h,mm]=t.split(':').map(Number);const x=((h*60+mm+m)%1440+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+const times=t=>({dc:offT(t,-570),gmt:offT(t,-270),bst:offT(t,-210),k:t});
+const dayHead=(w,i)=>(DAYS[i]==='Thu'?'Thur':DAYS[i])+' '+dayDate(w,i);
+const entFill=e=>{const it=e&&e.id&&S.items.get(e.id);return !it&&/vadi/i.test(e&&e.txt||'')?XC.red:XC.blue};
+const tcode=sec=>`00:${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}:00`;
+const ukD=d=>d?d.split('-').reverse().join('/'):'';
+const weekMonth=w=>addDays(w,4).slice(0,7);
+
+/* storage */
+const chains={};let readOnly=false;
+function write(path,data,del){
+  if(!S.db){persistLocal();return}
+  chains[path]=(chains[path]||Promise.resolve()).then(()=>del?S.db.doc(path).delete():S.db.doc(path).set(data)).catch(e=>{if(e&&e.code==='invalid_argument'){readOnly=true;toast('You can view this desk but not edit it.')}else toast('Could not save. '+(e&&e.message||'Try again.'))});
+}
+function persistLocal(){ls.set('aitv-desk2',{items:[...S.items.values()],weeks:[...S.weeks.values()],promos:[...S.promos.entries()],notices:[...S.notices.values()],outbox:[...S.outbox.values()],config:S.config})}
+const saveItem=it=>{S.items.set(it.id,it);resetCache();write('items/'+it.id,it)};
+const delItem=id=>{S.items.delete(id);resetCache();write('items/'+id,null,true)};
+const saveWeek=wd=>{S.weeks.set(wd.week,wd);resetCache();write('weeks/'+wd.week,wd)};
+const saveConfig=()=>{resetCache();write('config/main',S.config)};
+const savePromo=(id,patch)=>{const st={...(S.promos.get(id)||{}),...patch,updatedAt:Date.now()};S.promos.set(id,st);resetCache();write('promos/'+id,st)};
+const saveOutbox=o=>{S.outbox.set(o.id,o);write('outbox/'+o.id,o)};
+function upd(id,patch){const it={...S.items.get(id),...patch,updatedAt:Date.now()};saveItem(it);changed()}
+function markSent(o,by){const now=Date.now();saveOutbox({...o,status:'sent',sentAt:now,sentBy:by});(o.keys||[]).forEach(k=>{const n=S.notices.get(k)||{key:k,role:o.role,firstSentAt:now,count:0};const nn={...n,lastSentAt:now,count:(n.count||0)+1};S.notices.set(k,nn);write('notices/'+k,nn)})}
+
+/* automation loop: whoever has the desk open keeps the outbox current */
+let engTimer=null;
+function runEngine(){if(readOnly||!S.loaded)return;const now=Date.now();const today=kabulIso(now);const docs=buildOutbox(now);const ids=new Set(docs.map(d=>d.id));
+  for(const d of docs){const ex=S.outbox.get(d.id);if(ex&&ex.status!=='queued')continue;if(ex&&ex.body===d.body&&ex.subject===d.subject&&ex.to===d.to)continue;saveOutbox({...d,createdAt:ex?.createdAt||now})}
+  for(const o of S.outbox.values()){if(o.status!=='queued'||ids.has(o.id))continue;if(o.role==='staff')continue;saveOutbox({...o,status:o.date===today?'resolved':'expired'})}
+}
+function changed(){requestRender();clearTimeout(engTimer);engTimer=setTimeout(()=>{autoPlan();runEngine();requestRender()},1200)}
+
+/* render plumbing */
+let pending=false;
+function requestRender(){const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=='checkbox'){pending=true;return}render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(pending&&!(a&&/INPUT|TEXTAREA/.test(a.tagName))){pending=false;render()}},0));
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3000)}
+function modal(html){$('#layer').innerHTML=`<div class="modal-bg" data-act="close-bg"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;const f=$('#layer select,#layer textarea,#layer .btn');f&&f.focus()}
+const closeModal=()=>{$('#layer').innerHTML=''};
+const opt=(list,v,lab)=>{const l=list.includes(v||'')?list:[...list,v];return l.map(o=>`<option ${o===(v||'')?'selected':''} value="${esc(o)}">${esc(o?o:(lab||'—'))}</option>`).join('')};
+const chipS=it=>{const s=strandOf(it);return `<span class="chip" style="--c:${colorOf(it)}"><i class="dot"></i>${esc(s?s.name:'Other')}</span>`};
+const chipR=r=>`<span class="chip" style="--c:${RCOL[r]}"><i class="dot"></i>${esc(ROLES[r]||r)}</span>`;
+
+/* flags */
+function windowItems(a,b){const out=[];for(let n=a;n<=b;n++)out.push(...itemsOf(addDays(S.week,7*n)));return out.filter(active)}
+const missingIds=()=>windowItems(-1,4).filter(i=>!String(i.houseId||'').trim()&&String(i.title||'').trim());
+function dupIds(){const m={};[...S.items.values()].filter(active).forEach(i=>{const k=String(i.houseId||'').trim().toUpperCase();if(k)(m[k]=m[k]||[]).push(i)});return Object.entries(m).filter(([k,a])=>new Set(a.map(x=>x.title.trim().toLowerCase())).size>1)}
+const qcList=()=>windowItems(0,2).filter(i=>!['Passed','Not required'].includes(qcOf(i)));
+const promoList=()=>windowItems(0,1).filter(i=>needsPromo(i)&&!['Delivered','Not required'].includes(promoOf(i)));
+const queued=()=>[...S.outbox.values()].filter(o=>o.status==='queued').sort((a,b)=>a.id<b.id?-1:1);
+
+function gridWarnings(w){
+  const wd=S.weeks.get(w);if(!wd)return {list:[],bad:new Set(),counts:{}};const list=[];const bad=new Set();const counts={};
+  for(const [k,arr] of Object.entries(wd.cells||{})){const s=SLOTMAP[k];if(!s)continue;const [d,t]=k.split('|');let sum=0;
+    (arr||[]).forEach((e,i)=>{if(!e)return;const it=e.id&&S.items.get(e.id);if(e.id&&!it){list.push(`${DAYS[d]} ${t}: a programme here was deleted from the pipeline`);bad.add(k+'|'+i);return}
+      if(it){sum+=eDur(it);counts[it.id]=(counts[it.id]||0)+1;const dd=+d-1;if(dd>=0&&(wd.cells[dd+'|'+t]||[]).some(x=>x&&x.id===it.id)){list.push(`${it.title}: same slot (${t}) on ${DAYS[dd]} and ${DAYS[d]}`);bad.add(k+'|'+i)}}});
+    if(sum>s.cap+1)list.push(`${DAYS[d]} ${t}: ${sum}' booked into a ${s.cap}' slot`)}
+  itemsOf(w).filter(active).forEach(i=>{if(!counts[i.id])list.push(`${i.title||'Untitled'}: not scheduled this week`)});
+  return {list,bad,counts};
+}
+
+/* views */
+const VIEWS=[['pipeline','Pipeline'],['schedule','Weekly planner'],['daily','Daily schedule'],['promo','Promo make list'],['qc','Media QC'],['ids','Media IDs'],['outbox','Outbox'],['setup','Setup']];
+function renderNav(){const b={promo:promoList().length,qc:qcList().length,ids:missingIds().length+dupIds().length,outbox:queued().length};
+  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" class="${S.view===k?'on':''}">${l}${b[k]?`<span class="badge">${b[k]}</span>`:''}</a>`).join('')}
+function renderWeekbar(){const its=itemsOf(S.week).filter(active);const miss=its.filter(i=>!String(i.houseId||'').trim()).length;const first=its.filter(i=>!isRepeat(i)).length;const wd=S.weeks.get(S.week);
+  const st=!wd?'<span class="muted">No planner yet</span>':wd.status==='final'?(wd.finalHash!==cellsHash(wd)?'<span class="final stale">Changed since final</span>':`<span class="final">Final v${wd.finalVersion}</span>`):'<span class="wt">Draft planner</span>';
+  $('#weekbar').innerHTML=`<button class="btn ic" data-act="wk" data-n="-1" aria-label="Previous week">‹</button><h2>${esc(wkLabel(S.week))}</h2><button class="btn ic" data-act="wk" data-n="1" aria-label="Next week">›</button><button class="btn sm" data-act="wk-today">This week</button>
+  <div class="stats"><span><b>${its.length}</b> programmes</span><span><b>${first}</b> first runs</span><span class="${miss?'flag':''}"><b class="${miss?'flag':''}">${miss}</b> missing IDs</span>${st}</div>`}
+function flowStrip(){const q=queued();const by=r=>q.filter(o=>o.role===r).reduce((n,o)=>n+(o.keys||[]).length,0);const snd=S.sender;
+  return `<div class="flow">${['rights','promo','editor','media','staff'].map(r=>`<div style="border-top:3px solid ${RCOL[r]}"><b>${by(r)}</b>${esc(ROLES[r])}<br><span class="muted">${S.config.contacts[r]&&(S.config.contacts[r].email||S.config.contacts[r])&&r!=='staff'?esc(S.config.contacts[r].email):r==='staff'&&S.config.contacts.staff?'list set':'<span class="flag">no address</span>'}</span></div>`).join('')}<div><b>${snd&&snd.lastRun?esc(new Date(snd.lastRun).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})):'—'}</b>Last auto-send${snd&&snd.note?'<br><span class="muted">'+esc(snd.note)+'</span>':''}</div></div>`}
+function vPipeline(){
+  const its=itemsOf(S.week);
+  const rows=its.map((it,n)=>`<tr>
+    <td class="num muted">${n+1}</td><td style="min-width:260px"><input class="cell" data-id="${it.id}" data-f="title" value="${esc(it.title)}" aria-label="Title"></td><td>${chipS(it)}</td>
+    <td class="num"><input class="cell w-num" data-id="${it.id}" data-f="dur" inputmode="numeric" value="${esc(it.dur)}" aria-label="Duration (minutes)"></td>
+    <td><select class="cell" data-id="${it.id}" data-f="delivery" aria-label="Delivery">${opt(DELIV,it.delivery)}</select></td>
+    <td><select class="cell" data-id="${it.id}" data-f="promo" aria-label="Promo">${opt(PROMO,it.promo)}</select></td>
+    <td class="muted" style="white-space:nowrap">${esc(slotText(it))}</td>
+    <td><input class="cell" data-id="${it.id}" data-f="notes" value="${esc(it.notes)}" aria-label="Notes"></td>
+    <td><input class="cell" data-id="${it.id}" data-f="supplier" value="${esc(it.supplier)}" aria-label="Supplier" style="min-width:90px"></td>
+    <td><select class="cell" data-id="${it.id}" data-f="prod" aria-label="Production status">${opt(PROD,it.prod)}</select></td>
+    <td><input class="cell" data-id="${it.id}" data-f="houseId" value="${esc(it.houseId)}" placeholder="Missing" aria-label="Media ID" style="min-width:96px;${String(it.houseId||'').trim()?'':'border-color:var(--bad)'}"></td>
+    <td style="white-space:nowrap"><button class="btn sm ic" data-act="mv" data-id="${it.id}" data-n="-1" aria-label="Move up">↑</button> <button class="btn sm ic" data-act="mv" data-id="${it.id}" data-n="1" aria-label="Move down">↓</button> <button class="btn sm ic" data-act="del" data-id="${it.id}" aria-label="Delete">✕</button></td></tr>`).join('');
+  return `${flowStrip()}<div class="row"><button class="btn pri" data-act="add">+ Add programme</button><span class="sp"></span><button class="btn" data-act="xlsx-pipe">Download monthly pipeline (.xlsx)</button><button class="btn" data-act="go" data-v="schedule">Build the weekly planner →</button></div>
+  <p class="note">Add the week's programmes here and you're done: the rights manager, promo team, editor and media manager are emailed automatically with what they need, and chased until it's done. Strand and promoted slot come from the title.</p>
+  ${its.length?`<div class="scroll"><table class="stack"><thead><tr><th class="num">#</th><th>Title</th><th>Strand</th><th class="num">Dur '</th><th>Delivery</th><th>Promo</th><th>Promoted slot</th><th>Notes</th><th>Supplier</th><th>Production</th><th>Media ID</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No programmes for ${esc(wkLabel(S.week))} yet. Add them here, or paste the monthly pipeline in Setup.</div>`}`;
+}
+function vSchedule(){
+  const w=S.week;const wd=S.weeks.get(w);const its=itemsOf(w).filter(active);
+  const fin=wd&&wd.status==='final';const stale=fin&&wd.finalHash!==cellsHash(wd);
+  const mode=S.mode==='bts'?'bts':'excel';const head=`<div class="row"><div class="seg" role="group" aria-label="Planner view"><button class="${mode==='excel'?'on':''}" data-act="mode" data-v="excel">Excel view</button><button class="${mode==='bts'?'on':''}" data-act="mode" data-v="bts">BTS view</button></div><button class="btn" data-act="gen">Rebuild unlocked slots</button>${wd?'<button class="btn" data-act="shuffle">Try another arrangement</button><button class="btn" data-act="clear-grid">Clear</button>':''}<span class="sp"></span>${wd?`<button class="btn" data-act="copy-tsv">Copy for Excel</button><button class="btn" data-act="xlsx">Download .xlsx</button><button class="btn pri" data-act="finalise">${fin?(stale?'Re-issue final to all staff':'Final sent · re-issue'):'Finalise & send to all staff'}</button>`:''}</div>
+  <p class="note">Built automatically as soon as the week has programmes in the pipeline, and refreshed while it's a draft whenever the pipeline changes. Slots you edit by hand are locked so refreshes keep them. ★ marks a first run in its promoted slot. Finalise queues the planner email to all staff; after that it's never changed automatically.</p>`;
+  if(!its.length)return head+`<div class="empty">Add this week's programmes in the Pipeline tab first.</div>`;
+  if(!wd)return head+`<div class="empty">Building the planner for ${esc(wkLabel(w))} from ${its.length} programmes…</div>`;
+  const pstale=fin&&wd.pipeHash&&wd.pipeHash!==pipeHash(w);
+  if(mode==='bts'){const bd=Math.min(6,Math.max(0,+S.btsDay||0));return head+(pstale?'<div class="warns" style="border-left-color:var(--warn)"><b>The pipeline changed after this week was finalised.</b> Rebuild unlocked slots if the change should go on air, then re-issue.</div>':'')+`<div class="row" style="margin:10px 0" role="tablist">${DAYS.map((x,i)=>`<button class="btn sm ${i===bd?'pri':''}" role="tab" aria-selected="${i===bd}" data-act="btsday" data-n="${i}">${dayHead(w,i)}</button>`).join('')}<span class="sp"></span><button class="btn sm" data-act="xlsx-btsweek" data-n="${bd}">Download ${DAYS[bd]} (.xlsx)</button></div>`+btsTable(w,bd,true)}
+  const {list,bad,counts}=gridWarnings(w);
+  const th=`<tr><th class="tg">GMT</th><th class="tg">BST</th><th class="tg">Kabul</th>${DAYS.map((d,i)=>`<th class="day">${dayHead(w,i)}</th>`).join('')}<th class="tg">Kabul</th><th class="tg">BST</th><th class="tg">GMT</th></tr>`;
+  const body=ROWS.map(([t,f])=>{const T=times(t);return `<tr><td class="t ta">${T.gmt}</td><td class="t ta">${T.bst}</td><td class="t tg k">${t}</td>${DAYS.map((_,d)=>{const ps=f(d);const lp=ps[ps.length-1];const lf=lp.fx?fixFill(lp.fx,t):entFill(((wd.cells||{})[d+'|'+t]||[]).slice(-1)[0]);return `<td style="background:#${lf}">${ps.map(p=>p.fx?`<div class="p" style="background:#${fixFill(p.fx,t)}">${esc(p.fx)}</div>`:slotHtml(wd,d,t,p.cap,bad)).join('')}</td>`}).join('')}<td class="t tg k">${t}</td><td class="t ta">${T.bst}</td><td class="t ta">${T.gmt}</td></tr>`}).join('');
+  const pc=its.map(i=>`<tr><td>${chipS(i)}</td><td>${esc(i.title)}</td><td class="num">${eDur(i)}'</td><td class="num ${!counts[i.id]?'flag':''}">${counts[i.id]||0}</td></tr>`).join('');
+  return head+(pstale?'<div class="warns" style="border-left-color:var(--warn)"><b>The pipeline changed after this week was finalised.</b> Rebuild unlocked slots if the change should go on air, then re-issue.</div>':'')+(stale?'<div class="warns" style="border-left-color:var(--warn)"><b>The planner changed after it was sent as final.</b> Re-issue it so staff get the current version.</div>':'')+(list.length?`<div class="warns"><b>${list.length} thing${list.length>1?'s':''} to check</b><ul>${list.slice(0,14).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<p class="okt">No clashes: slots fit, no same-slot repeats on consecutive days, every programme is placed.</p>')+
+  `<p class="note">Same layout and colours as the AITV weekly Excel. ★ marks a first run in its promoted slot; a red outline marks a clash.</p><div class="scroll"><table class="grid xl"><colgroup>${'<col style="width:56px">'.repeat(3)}${'<col>'.repeat(7)}${'<col style="width:56px">'.repeat(3)}</colgroup><thead>${th}</thead><tbody>${body}</tbody></table></div><h3>Plays this week</h3><div class="scroll" style="max-width:760px"><table class="stack"><thead><tr><th>Strand</th><th>Programme</th><th class="num">Dur</th><th class="num">Plays</th></tr></thead><tbody>${pc}</tbody></table></div>`;
+}
+function slotHtml(wd,d,t,cap,bad){const k=d+'|'+t;const arr=(wd.cells||{})[k]||[];const lk=(wd.locked||{})[k];
+  const inner=arr.length?arr.map((e,i)=>{const it=e.id&&S.items.get(e.id);const c=it?colorOf(it):'#8a939e';const title=it?it.title:(e.txt||'(removed)');
+    return `<span class="ent ${e.prem?'prem':''} ${bad.has(k+'|'+i)?'bad':''}" style="background:#${entFill(e)}">${e.prem?'★ ':''}${esc(title)}${it&&!String(it.houseId||'').trim()?' <span class="noid">no ID</span>':''}</span>`}).join(''):`<span class="ent" style="background:#${XC.blue}"><span class="empty-s">Empty ${cap}'</span></span>`;
+  return `<button class="slot" data-act="edit-slot" data-k="${k}" aria-label="Edit ${DAYS[d]} ${t} slot">${lk?'<span class="lockic">🔒 locked</span>':''}${inner}</button>`}
+function vPromo(){
+  const M=weekMonth(S.week);const rows=promoRows(M);const day=864e5;
+  const due=promoList().map(it=>{const ft=firstTx(it);const by=ft?ft.ts-(+S.config.promoLead||3)*day:null;const late=by&&Date.now()>by;return `<tr><td>${chipS(it)}</td><td><b>${esc(it.title)}</b></td><td>${esc(txOf(ft))}</td><td class="${late?'flag':''}">${by?esc(dateOnly(by)):'—'}</td><td>${esc(promoOf(it))}</td><td><select class="cell" style="border-color:var(--line)" data-id="${it.id}" data-f="promoStatus" aria-label="Override promo status">${opt(PROS,it.promoStatus,'Auto')}</select></td></tr>`}).join('');
+  let last='';const body=rows.map(r=>{const g=r.fam+r.ep;const sep=last&&g!==last?'<tr class="grp"><td colspan="13"></td></tr>':'';last=g;const done=String(r.media||'').trim();
+    return sep+`<tr class="${done?'done':''}"><td><input class="cell" type="date" data-pr="${r.id}" data-pf="commDate" value="${esc(r.commDate)}" aria-label="Commissioned date"></td><td><input class="cell" data-pr="${r.id}" data-pf="commBy" value="${esc(r.commBy)}" aria-label="Commissioned by" style="width:90px"></td><td><input class="cell" data-pr="${r.id}" data-pf="prodBy" value="${esc(r.prodBy)}" aria-label="Produced by" style="width:90px"></td>
+    <td class="${!done&&Date.parse(r.req)<Date.now()?'flag':''}" style="white-space:nowrap">${esc(ukD(r.req))}</td><td><input class="cell" data-pr="${r.id}" data-pf="media" value="${esc(r.media)}" placeholder="PRM…" aria-label="Media number" style="width:96px;${done?'':'border-color:var(--line)'}"></td>
+    <td><input type="checkbox" data-pr="${r.id}" data-pf="checked" ${r.checked?'checked':''} aria-label="Cross check" style="width:20px;height:20px"></td><td class="num">${tcode(r.dur)}</td><td class="ttl">${esc(r.title)}</td>
+    <td>${esc(r.eb)}</td><td style="white-space:nowrap">${esc(r.k)}</td><td style="white-space:nowrap">${esc(ukD(r.from))}</td><td style="white-space:nowrap">${esc(ukD(r.to))}</td><td><input class="cell" data-pr="${r.id}" data-pf="notes" value="${esc(r.notes)}" aria-label="Notes"></td></tr>`}).join('');
+  const n=rows.filter(r=>String(r.media||'').trim()).length;
+  return `<div class="row"><div><span class="big">${rows.length-n}</span> <b>&nbsp;promos still to make for ${esc(monLab(M))}</b> <span class="muted">${n} of ${rows.length} have a media number</span></div><span class="sp"></span><button class="btn" data-act="xlsx-pml">Download promo make list (.xlsx)</button></div>
+  <p class="note">Built automatically: the standing monthly promos, plus one set (day, TD, TN, Gen) per Uzbek Show episode as soon as it's in the pipeline. Typing the PRM media number marks that promo made. When every row for a programme has one, its promo shows as delivered and the promo team stops being chased.</p>
+  ${due?`<h3>Programmes waiting on promos</h3><div class="scroll"><table class="stack"><thead><tr><th>Strand</th><th>Programme</th><th>First TX</th><th>Promo needed by</th><th>Status</th><th>Override</th></tr></thead><tbody>${due}</tbody></table></div>`:''}
+  <div class="scroll" style="margin-top:18px"><div class="pmlh" style="min-width:1180px"><div class="b1">AITV Monthly Promo Make List</div><div class="b2">${esc(MONS[+M.slice(5)-1]+'-'+M.slice(2,4))}</div></div><table class="pml" style="min-width:1180px"><thead><tr><th>Commissioned</th><th>By</th><th>Produced by</th><th>Required</th><th>Media number</th><th>Check</th><th class="num">Duration</th><th>Title</th><th>End board</th><th>Kabul time</th><th>Valid from</th><th>Valid to</th><th>Notes</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function vQC(){
+  const its=windowItems(0,2).filter(i=>!isRepeat(i)||i.qcStatus);
+  const rows=its.map(it=>{const a=firstTx(it);const q=qcOf(it);const qd=parseDur(it.qcDur);const diff=qd!=null&&+it.plannedDur&&Math.abs(qd-+it.plannedDur)>1;const soon=a&&a.ts-Date.now()<(+S.config.qcLead||2)*864e5&&!['Passed','Not required'].includes(q);
+    return `<tr><td>${chipS(it)}</td><td style="min-width:220px"><b>${esc(it.title)}</b><div class="muted" style="font-size:12px">${esc(wkLabel(it.week))} · ${esc(it.supplier||'Supplier not set')}</div></td><td class="${soon?'flag':''}" style="min-width:150px">${esc(txOf(a))}</td><td class="${it.houseId?'':'flag'}">${esc(it.houseId||'Missing')}</td><td class="num">${esc(it.plannedDur||it.dur||'')}'</td>
+    <td><input class="cell w-num" style="width:80px;border-color:var(--line)" data-id="${it.id}" data-f="qcDur" value="${esc(it.qcDur)}" placeholder="mm:ss" aria-label="Actual duration">${diff?'<div class="wt" style="font-size:12px">Changed</div>':''}</td>
+    <td><select class="cell" style="border-color:var(--line)" data-id="${it.id}" data-f="qcStatus" aria-label="QC status">${opt(QCS,q)}</select></td><td><input class="cell" style="border-color:var(--line);min-width:150px" data-id="${it.id}" data-f="qcNotes" value="${esc(it.qcNotes)}" placeholder="Notes" aria-label="QC notes"></td></tr>`}).join('');
+  return `<div class="row"><div><span class="big">${qcList().length}</span> <b>&nbsp;waiting for QC</b> <span class="muted">this week and the next two</span></div></div>
+  <p class="note">The media manager types the actual duration here after QC. It replaces the pipeline duration everywhere and the planner re-checks every slot. Until it's in, they're chased by email every ${+S.config.chaseDays||2} days, then daily in the last two days before TX.</p>
+  ${its.length?`<div class="scroll"><table class="stack"><thead><tr><th>Strand</th><th>Programme</th><th>First TX</th><th>Media ID</th><th class="num">Pipeline</th><th>Actual</th><th>QC status</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Nothing to QC in the next three weeks.</div>'}`;
+}
+function vIds(){const miss=missingIds();const dups=dupIds();
+  const rows=miss.map(it=>{const n=S.notices.get('id-'+it.id);return `<tr><td>${chipS(it)}</td><td style="min-width:220px"><b>${esc(it.title)}</b><div class="muted" style="font-size:12px">${esc(wkLabel(it.week))}</div></td><td style="min-width:150px">${esc(txOf(firstTx(it)))}</td><td>${esc(it.delivery||'—')}</td><td>${esc(it.supplier||'—')}</td>
+  <td><input class="cell" style="border-color:var(--bad);width:110px" data-id="${it.id}" data-f="houseId" placeholder="Add ID" aria-label="Media ID"></td><td>${n?`<span class="wt">Emailed ${esc(new Date(n.lastSentAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}))}${n.count>1?' · '+n.count+'×':''}</span>`:'<span class="muted">In next email</span>'}</td></tr>`}).join('');
+  return `<div class="row"><div><span class="big">${miss.length}</span> <b>&nbsp;programmes have no media ID</b> <span class="muted">last week to four weeks ahead</span></div></div>
+  <p class="note">The rights manager gets every missing ID in one email, with title, week, TX, duration, supplier and status, and is reminded until each ID is typed in here or in the pipeline.</p>
+  ${miss.length?`<div class="scroll"><table class="stack"><thead><tr><th>Strand</th><th>Programme</th><th>First TX</th><th>Delivery</th><th>Supplier</th><th>Media ID</th><th>Requested</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Every programme in the window has an ID.</div>'}
+  ${dups.length?`<h3 class="flag">Same ID on different programmes</h3><div class="scroll"><table class="stack"><thead><tr><th>Media ID</th><th>Programmes</th></tr></thead><tbody>${dups.map(([k,a])=>`<tr><td><b>${esc(k)}</b></td><td>${a.map(i=>esc(i.title)+' <span class="muted">('+esc(wkLabel(i.week))+')</span>').join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:''}`}
+function vOutbox(){
+  const q=queued();const hist=[...S.outbox.values()].filter(o=>['sent','held'].includes(o.status)).sort((a,b)=>(b.sentAt||0)-(a.sentAt||0)).slice(0,25);
+  const card=o=>`<div class="ob" style="--c:${RCOL[o.role]||'#8a939e'}"><div class="row">${chipR(o.role)}<span class="muted">to ${esc(o.to||'no address set')}</span><span class="sp"></span><span class="muted">${esc(o.date)}</span></div><div class="subj">${esc(o.subject)}</div><details><summary class="muted">Show email</summary><pre>${esc(o.body)}</pre></details>
+    <div class="row"><a class="btn pri sm" style="text-decoration:none" href="${esc('mailto:'+(o.to||'')+'?subject='+encodeURIComponent(o.subject)+'&body='+encodeURIComponent(o.body))}" data-act="ob-mail" data-id="${esc(o.id)}">Send now from my mail app</a><button class="btn sm" data-act="ob-copy" data-id="${esc(o.id)}">Copy</button><button class="btn sm" data-act="ob-sent" data-id="${esc(o.id)}">Mark sent</button><button class="btn sm" data-act="ob-hold" data-id="${esc(o.id)}">Hold today</button></div></div>`;
+  return `${flowStrip()}<p class="note">The desk writes these itself from the pipeline, planner, QC and promo list: one email per person per day, new items first, then reminders. Every weekday morning the auto-sender sends whatever is queued and records it here. Anything resolved before then (an ID typed in, a duration entered) drops out of the email automatically.</p>
+  <h3>Queued (${q.length})</h3>${q.length?`<div class="cards">${q.map(card).join('')}</div>`:'<div class="empty">Nothing to send right now.</div>'}
+  <h3>Sent</h3>${hist.length?`<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>To</th><th>Subject</th><th>How</th></tr></thead><tbody>${hist.map(o=>`<tr><td style="white-space:nowrap">${o.sentAt?esc(new Date(o.sentAt).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})):'—'}</td><td>${chipR(o.role)}</td><td>${esc(o.subject)}</td><td>${o.status==='held'?'<span class="wt">Held</span>':esc(o.sentBy==='auto'?'Auto-sender':'From mail app')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No emails sent yet.</div>'}`}
+function vSetup(){const f=(k,l,t='text')=>`<label class="f">${l}<input type="${t}" data-cf="${k}" value="${esc(k.split('.').reduce((o,p)=>o?.[p],S.config)??'')}"></label>`;
+  const st=S.config.strands.map((s,i)=>`<tr><td><span class="chip" style="--c:${COLORS[s.key]||'#5b6470'}"><i class="dot"></i></span></td><td><input class="cell" data-st="${i}" data-sf="name" value="${esc(s.name)}" aria-label="Strand name"></td><td><input class="cell" data-st="${i}" data-sf="match" value="${esc(s.match)}" aria-label="Title contains"></td><td><select class="cell" data-st="${i}" data-sf="day" aria-label="Day">${DAYL.map((d,j)=>`<option value="${j}" ${+s.day===j?'selected':''}>${d}</option>`).join('')}</select></td><td><input class="cell" data-st="${i}" data-sf="times" value="${esc(s.times.join(', '))}" aria-label="Kabul times"></td></tr>`).join('');
+  return `<h3 style="margin-top:4px">Who the desk emails</h3><div class="form">${f('contacts.rights.name','Rights manager (media IDs)')}${f('contacts.rights.email','Rights manager email','email')}${f('contacts.promo.name','Promo team')}${f('contacts.promo.email','Promo team email','email')}${f('contacts.editor.name','Editor')}${f('contacts.editor.email','Editor email','email')}${f('contacts.media.name','Media manager (QC)')}${f('contacts.media.email','Media manager email','email')}${f('contacts.planner','Emails signed by')}</div>
+  <label class="f" style="margin-top:10px;max-width:1000px">All-staff list for the final planner (emails, comma separated)<input data-cf="contacts.staff" value="${esc(S.config.contacts.staff)}"></label>
+  <h3>Timing</h3><div class="form">${f('promoLead','Promo due (days before TX)','number')}${f('editLead','Edit deadline (days before TX)','number')}${f('qcLead','QC duration needed (days before TX)','number')}${f('chaseDays','Chase every (days)','number')}${f('plays','Target plays per programme per week','number')}${f('vadiDefault','Friday 20:00 title when no Vadi episode listed')}${f('liveSources','BTS: titles that play from Studio 4 PGM (comma separated)')}</div>
+  <h3>Promoted slots (Kabul time)</h3><div class="scroll" style="max-width:860px"><table><thead><tr><th></th><th>Strand</th><th>Title contains</th><th>Day</th><th>Times</th></tr></thead><tbody>${st}</tbody></table></div>
+  <h3>Promo families</h3><p class="note">What the make list generates each month: show name, duration, monthly or per episode, and variants (title suffix, end board, Kabul time). Edit carefully; it must stay valid JSON.</p><textarea id="fams" style="min-height:220px">${esc(JSON.stringify(S.config.promoFamilies,null,1))}</textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="save-fams">Save promo families</button></div>
+  <h3>Paste the monthly pipeline</h3><p class="note">Copy rows from the AITV Monthly Pipeline sheet, including the “W/C Sat 07 November 2026” header lines. Existing titles in a week are updated, new ones added.</p>
+  <textarea id="imp" placeholder="W/C Sat 05 December 2026&#10;1,In-depth View: Taliban and Central Asia,12,,,,Sunday 1730K"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-act="import">Import pipeline</button><button class="btn" data-act="backup">Copy a backup of all data (JSON)</button><button class="btn" data-act="reset-demo">Reset demo data</button></div>`}
+function render(){if(!S.week)return;renderNav();renderWeekbar();const v={pipeline:vPipeline,schedule:vSchedule,daily:vDaily,promo:vPromo,qc:vQC,ids:vIds,outbox:vOutbox,setup:vSetup}[S.view]||vPipeline;$('#main').innerHTML=v()}
+
+/* import / export */
+function splitLine(l){if(l.includes('\t'))return l.split('\t');const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=false;else cur+=ch}else if(ch==='"')q=true;else if(ch===','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
+const norm=(v,list)=>{const s=String(v||'').trim();if(!s)return '';const m=list.find(o=>o&&o.toLowerCase()===s.toLowerCase());if(m)return m;if(/no promo/i.test(s))return 'No promo';if(/^generic/i.test(s))return 'Generic';return s};
+function importText(txt){let week=null,added=0,updated=0;const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+  for(const raw of txt.split(/\r?\n/)){const l=raw.trim();if(!l)continue;const h=l.match(/W\/C\s+\w*\s*(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/i);
+    if(h){week=iso(new Date(Date.UTC(+h[3],MON[h[2].toLowerCase()],+h[1])));continue}if(!week)continue;const c=splitLine(l).map(x=>x.trim());if(!c[1]||!/^\d+$/.test(c[0]))continue;
+    const data={title:c[1],dur:+c[2]||0,delivery:norm(c[4],DELIV),promo:norm(c[5],PROMO),notes:c[7]||'',supplier:c[8]||'',prod:norm(c[9],PROD),houseId:c[10]||''};
+    const ex=itemsOf(week).find(i=>i.title.trim().toLowerCase()===data.title.toLowerCase());
+    if(ex){saveItem({...ex,...data,plannedDur:ex.plannedDur||data.dur,updatedAt:Date.now()});updated++}else{saveItem({id:uid(),week,order:+c[0]||itemsOf(week).length+1,...data,plannedDur:data.dur,updatedAt:Date.now()});added++}}
+  return {added,updated}}
+function loadXLSX(){return new Promise((res,rej)=>{if(window.XLSX)return res(window.XLSX);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';s.onload=()=>res(window.XLSX);s.onerror=rej;document.head.appendChild(s)})}
+const XB={style:'thin',color:{rgb:'000000'}};
+const xs=(fill,o={})=>({font:{name:'Calibri',sz:o.sz||9,bold:!!o.b,color:{rgb:o.fc||'000000'}},...(fill?{fill:{patternType:'solid',fgColor:{rgb:fill}}}:{}),alignment:{horizontal:o.h||'center',vertical:'center',wrapText:true},border:o.nb?{}:{top:XB,bottom:XB,left:XB,right:XB}});
+const xc=(v,fill,o)=>({v:v==null?'':v,t:typeof v==='number'?'n':'s',s:xs(fill,o)});
+function weekSheet(w){const wd=S.weeks.get(w)||{cells:{}};const rows=[[xc('',null,{nb:1})]];const merges=[];const hts=[{hpt:12},{hpt:14}];
+  rows.push(['GMT','BST','Kabul',...DAYS.map((_,i)=>dayHead(w,i)),'Kabul','BST','GMT'].map((h,i)=>xc(h,i>=3&&i<=9?XC.olive:XC.green)));
+  ROWS.forEach(([t,f])=>{const T=times(t);
+    const cols=DAYS.map((_,d)=>{const out=[];f(d).forEach(p=>{if(p.fx)out.push({v:p.fx,fill:fixFill(p.fx,t)});else{const arr=(wd.cells||{})[d+'|'+t]||[];if(!arr.length)out.push({v:'',fill:XC.blue});arr.forEach(e=>{const it=e.id&&S.items.get(e.id);out.push({v:it?it.title:(e.txt||''),fill:entFill(e)})})}});return out});
+    const n=Math.max(...cols.map(c=>c.length));const r0=rows.length;
+    for(let i=0;i<n;i++){const tv=i===0?[T.gmt,T.bst,t]:['','',''];const tf=[XC.amber,XC.amber,XC.green];
+      rows.push([...tv.map((v,j)=>xc(v,tf[j])),...cols.map(c=>{const p=c[i]||c[c.length-1];return xc(c[i]?p.v:'',p.fill)}),...[2,1,0].map(j=>xc(tv[j],tf[j]))]);
+      hts.push({hpt:Math.max(12,...cols.map(c=>c[i]?Math.ceil(String(c[i].v).length/26)*12:12))})}
+    if(n>1){[0,1,2,10,11,12].forEach(c=>merges.push({s:{r:r0,c},e:{r:r0+n-1,c}}));cols.forEach((c,di)=>{if(c.length<n)merges.push({s:{r:r0+c.length-1,c:3+di},e:{r:r0+n-1,c:3+di}})})}});
+  return {rows,merges,cols:[7,7,7,24,24,24,24,24,24,24,7,7,7].map(wch=>({wch})),hts}}
+function pmlSheet(M){const H=['Commissioned Date','Commissioned By','Produced By','Date Required','Media Number','Cross Check','Duration','Title','INTL+','Promo Type','End Board','Kabul Time','Valid From','Valid To','Notes'];
+  const [y,m]=M.split('-');const rows=[[xc('AITV Monthly Promo Make List',XC.green,{b:1,sz:20,fc:'FFFFFF'}),...Array(14).fill(xc('',XC.green))],[xc(MONS[+m-1]+'-'+y.slice(2),XC.dgreen,{b:1,sz:26,fc:'FFFFFF'}),...Array(14).fill(xc('',XC.dgreen))],H.map(h=>xc(h,XC.grey,{b:1,h:'left'}))];
+  const merges=[{s:{r:0,c:0},e:{r:0,c:14}},{s:{r:1,c:0},e:{r:1,c:14}}];const hts=[{hpt:30},{hpt:38},{hpt:24}];let last='';
+  promoRows(M).forEach(r=>{const g=r.fam+r.ep;if(last&&g!==last){rows.push(Array(15).fill(xc('',XC.sep)));hts.push({hpt:8})}last=g;const f=String(r.media||'').trim()?XC.done:null;
+    rows.push([ukD(r.commDate),r.commBy||'',r.prodBy||'',ukD(r.req),r.media||'',r.checked?'☑':'☐',tcode(r.dur),r.title,r.intl?'☑':'',r.ptype||'',r.eb,r.k,ukD(r.from),ukD(r.to),r.notes||''].map((v,i)=>xc(v,f,{h:[5,8].includes(i)?'center':'left'})));hts.push({hpt:13})});
+  return {rows,merges,hts,cols:[12,12,10,12,13,9,11,62,6,11,16,13,11,11,30].map(wch=>({wch}))}}
+function pipeSheet(M){const rows=[];const merges=[];const wks=[...new Set([...S.items.values()].map(i=>i.week))].filter(w=>weekMonth(w)===M).sort();const FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  wks.forEach(w=>{const [y,mo,d]=w.split('-');merges.push({s:{r:rows.length,c:0},e:{r:rows.length,c:10}});rows.push([xc(`W/C Sat ${d} ${FULL[+mo-1]} ${y}`,XC.grey,{b:1,sz:11}),...Array(10).fill(xc('',XC.grey))]);
+    itemsOf(w).forEach((it,i)=>{const f=isRepeat(it)?null:XC.blue;rows.push([i+1,it.title,eDur(it),'',it.delivery,it.promo,slotText(it).replace('—','N/A'),it.notes,it.supplier,it.prod,it.houseId].map((v,j)=>xc(v??'',j===10&&!String(it.houseId||'').trim()?XC.red:f,{h:j===1?'left':'center',sz:10})))});rows.push([xc('',null,{nb:1})])});
+  return {rows,merges,hts:null,cols:[4,60,6,3,11,12,22,20,14,15,11].map(wch=>({wch}))}}
+async function saveXlsx(sh,sheet,filename){try{const X=await loadXLSX();const ws=X.utils.aoa_to_sheet(sh.rows);ws['!cols']=sh.cols;if(sh.merges)ws['!merges']=sh.merges;if(sh.hts)ws['!rows']=sh.hts;const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,sheet);const buf=X.write(wb,{type:'array',bookType:'xlsx'});
+  const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(err){toast('Download didn’t go through. Try again or use Copy.')}}
+
+/* ---------- auto planners ---------- */
+const pipeHash=w=>{const its=[...itemsOf(w),...itemsOf(addDays(w,-7)).filter(i=>strandOf(i))].map(i=>[i.id,i.week,i.title,i.delivery,eDur(i)]);let s=JSON.stringify(its)+JSON.stringify(S.config.strands)+S.config.plays,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return String(h)};
+function autoPlan(){if(!S.loaded||readOnly)return;const weeks=[...new Set([...S.items.values()].map(i=>i.week))];let n=0;
+  for(const w of weeks){if(!itemsOf(w).some(active))continue;const wd=S.weeks.get(w);const h=pipeHash(w);
+    if(!wd){saveWeek({...generate(w,1),status:'draft',pipeHash:h,auto:true});n++;continue}
+    if(wd.pipeHash!==h&&wd.status!=='final'){saveWeek({...generate(w,wd.seed||1),status:wd.status||'draft',pipeHash:h,auto:true});n++}}
+  return n}
+
+/* ---------- BTS presentation schedule ---------- */
+const BC={prog:'CCFFCC',eb:'E3FFF6',bump:'FFFF99',promo:'FFFFFF',flr:'99FF00',buf:'00FF6A',ident:'FFFFFF',src:'FFFF66',studio:'109A10'};
+const tcF=sec=>{sec=((Math.round(sec)%86400)+86400)%86400;const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')+':00'};
+const durTC=sec=>{const neg=sec<0;sec=Math.abs(Math.round(sec));return (neg?'-':'')+[Math.floor(sec/3600),Math.floor(sec%3600/60),sec%60].map(x=>String(x).padStart(2,'0')).join(':')+':00'};
+const offOf=t=>{const [h,m]=t.split(':').map(Number);let x=h*3600+m*60-6*3600;if(x<0)x+=86400;return x};
+const titleSecs=t=>{const m=String(t||'').match(/\((\d+)'\)/);return m?+m[1]*60:(/vadi/i.test(t||'')?26*60:0)};
+const itemSecs=it=>{const q=parseDur(it.qcDur);return q?Math.round(q*60):(+it.dur||0)*60};
+const btsTitle=t=>String(t||'').replace(/\((\d+)'\)/g,'($1)').replace(/\s+/g,' ').trim();
+const isLive=t=>(S.config.liveSources||'AITV News').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).some(x=>String(t).toLowerCase().startsWith(x))&&!/rpt/i.test(t);
+function promoPool(dateIso,secOfDay,d){const M=dateIso.slice(0,7);const rows=promoRows(M).filter(r=>String(r.media||'').trim()&&r.from<=dateIso&&dateIso<=r.to);
+  return rows.filter(r=>{const f=S.config.promoFamilies.find(x=>x.key===r.fam);const sv=f&&f.strand?S.config.strands.find(s=>s.key===f.strand):null;if(!sv)return true;
+    let txDay=sv.day,txT=offOf(sv.times[0]);if(r.itemId){const it=S.items.get(r.itemId);const ft=it&&firstTx(it);if(ft){if(kabulIso(ft.ts)!==dateIso&&/^(TD|TN)$/.test(r.eb))return false}}
+    const onDay=d===txDay;if(/^(TD|TN)$/.test(r.eb))return onDay&&secOfDay<txT;if(r.eb&&!/^gen/i.test(r.eb)&&r.eb===DAYL[txDay])return !onDay;return true})}
+function dayEvents(w,d,fill){
+  const wd=S.weeks.get(w)||{cells:{}};const parts=[];
+  ROWS.forEach(([t,f])=>{let first=true;f(d).forEach(p=>{if(p.fx){parts.push({t,first,kind:'fx',title:p.fx,secs:titleSecs(p.fx)});first=false}else{const arr=(wd.cells||{})[d+'|'+t]||[];
+    if(!arr.length){parts.push({t,first,kind:'empty',title:`Programme slot (${p.cap}') — empty`,secs:0});first=false}
+    arr.forEach(e=>{const it=e.id&&S.items.get(e.id);parts.push({t,first,kind:'prog',it,title:it?it.title:(e.txt||''),secs:it?itemSecs(it):titleSecs(e.txt),prem:e.prem});first=false})}})});
+  const dateIso=addDays(w,d);const ev=[];let cursor=0;const rot={i:0};
+  parts.forEach((p,i)=>{const rowStart=offOf(p.t);const start=p.first?rowStart:cursor;const end=start+p.secs;const nx=parts[i+1];
+    let next=nx?(nx.first?offOf(nx.t):Math.ceil((end+60)/300)*300):86400;if(nx&&!nx.first&&next<end)next=end;
+    const it=p.it;const media=it?String(it.houseId||'').trim():'';const live=p.kind==='fx'&&isLive(p.title);
+    ev.push({type:p.kind==='empty'?'empty':'prog',start,secs:p.secs,title:btsTitle(p.title)+(it&&epTag(it.title)&&!/\(ep/i.test(it.title)?'':''),media,src:live?'Studio 4 PGM':'SRV1',part:1,check:true,missing:p.kind==='prog'&&!!it&&!media,prem:p.prem,it});
+    const brk=next-end;ev.push({type:'eb',start:end,secs:0,title:'EB',src:'SRV1'});
+    if(brk>=20){let c=end;ev.push({type:'bump',start:c,secs:10,title:'Break Bumper',media:'',src:'SRV1',del:true});c+=10;
+      let left=brk-20;const used=new Set();let np=0,nf=0;const maxP=+S.config.maxPromos||6;
+      while(left>=30&&np<maxP){let pr=null;if(fill){const pool=promoPool(dateIso,(c+6*3600)%86400,d).filter(r=>!used.has(r.id));if(pool.length){pr=pool[rot.i++%pool.length];used.add(pr.id)}}
+        ev.push({type:'promo',start:c,secs:30,title:pr?pr.title:'',media:pr?pr.media:'',src:'SRV1',del:true,emptyPromo:!pr});c+=30;left-=30;np++;
+        if(left>=90&&nf<4){ev.push({type:'flr',start:c,secs:60,title:'FLR 1min filler',media:'',src:'SRV1',del:true,emptyFlr:true});c+=60;left-=60;nf++}}
+      if(left>0){ev.push({type:'buf',start:c,secs:left,title:'Buffer',media:'',src:'SRV1',del:true,gap:left>180?left:0});c+=left}
+      ev.push({type:'ident',start:c,secs:10,title:'AITV Ident',media:'',src:'SRV1',del:true})}
+    else if(brk<0)ev[ev.length-1].over=-brk;
+    else if(brk>0)ev[ev.length-1].under=brk;
+    cursor=next});
+  let n=0;ev.forEach(e=>{if(e.type!=='eb')e.no=++n});return ev;
+}
+function btsTable(w,d,fill){const ev=dayEvents(w,d,fill);const k0=6*3600;
+  const rows=ev.map(e=>{const cls=e.type;const over=e.over?`Over (${durTC(e.over)})`:e.under?`Under (${durTC(e.under)})`:e.gap?`Gap to fill (${durTC(e.gap)})`:'';
+    const title=e.type==='promo'&&e.emptyPromo?'<span class="bts-empty">Promo slot 30s</span>':e.emptyFlr?'<span class="bts-empty">FLR 1min filler</span>':e.type==='empty'?`<span class="bts-empty">${esc(e.title)}</span>`:(e.prem?'★ ':'')+esc(e.title)+(e.type==='eb'?' <span class="bts-plus">⊞</span>':'');
+    return `<tr class="b-${cls}${e.type==='prog'&&e.src!=='SRV1'?' b-live':''}"><td class="tc">${tcF(e.start+k0)}</td><td class="tc">${durTC(e.secs)}</td><td class="c">${e.del?'<span class="bts-x" aria-label="Delete">✕</span>':''}</td><td class="${e.type==='prog'?'b':''}">${title}</td><td class="c">${e.no||''}</td><td>${esc(e.media||'')}${e.missing?' <span class="bts-warn" title="No media ID">⚠ no ID</span>':''}</td><td class="src ${e.src==='SRV1'?'':'studio'}">${esc(e.src)}</td><td class="c">${e.type==='prog'?1:''}</td><td></td><td class="c">${e.type==='prog'?'☑':''}</td><td>${esc(e.media||'')}</td><td class="${e.over||e.gap?'flag':''}">${over}</td><td class="c">${e.type==='prog'?'':0}</td></tr>`}).join('');
+  const progs=ev.filter(e=>e.type==='prog').length,promos=ev.filter(e=>e.type==='promo'),filled=promos.filter(e=>!e.emptyPromo).length,gaps=ev.filter(e=>e.gap).length;
+  return `<p class="note">${progs} programme events · ${promos.length} promo slots${fill?` (${filled} filled from the promo make list)`:' left empty for the promo scheduler'} · each break runs bumper, promos alternating with 1-min FLR fillers, buffer, ident${gaps?` · <span class="flag">${gaps} break${gaps>1?'s':''} longer than the break pattern (marked “Gap to fill”), usually a 12' programme alone in a 26' slot</span>`:''}.</p>
+  <div class="scroll"><table class="bts"><thead><tr><th>Start</th><th>Duration</th><th>Delete</th><th>Title</th><th>#</th><th>Media</th><th>TX Source</th><th>Part</th><th>Sub-title</th><th>✓</th><th>Clip</th><th>Event Runs Over/Under</th><th>Secondary Events</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+function btsSheet(w,d,fill){const ev=dayEvents(w,d,fill);const H=['Start','Duration','Delete','Title','#','Media','TX Source','Part','Sub-title','✓','Clip','Event Runs Over/Under','Secondary Events'];
+  const fillOf=e=>({prog:BC.prog,empty:BC.prog,eb:BC.eb,bump:BC.bump,promo:null,flr:BC.flr,buf:BC.buf,ident:null}[e.type]);
+  const rows=[[xc(`Presentation Schedule · Afghanistan International · ${DAYL[d]} ${ukD(addDays(w,d))} · Local Kabul Time`,null,{b:1,sz:11,h:'left',nb:1})],H.map(h=>xc(h,'D9D9D9',{b:1}))];
+  ev.forEach(e=>{const f=fillOf(e);const o={h:'left'};rows.push([tcF(e.start+6*3600),durTC(e.secs),e.del?'✕':'',(e.type==='promo'&&e.emptyPromo)||e.emptyFlr?'':e.title,e.no||'',e.media||'',e.src,e.type==='prog'?1:'','',e.type==='prog'?'☑':'',e.media||'',e.over?`Over (${durTC(e.over)})`:e.under?`Under (${durTC(e.under)})`:e.gap?`Gap to fill (${durTC(e.gap)})`:'',e.type==='prog'?'':0].map((v,i)=>xc(v,i===6?(e.src==='SRV1'?BC.src:BC.studio):f,{...o,b:e.type==='prog'&&i===3})))});
+  return {rows,merges:[{s:{r:0,c:0},e:{r:0,c:12}}],hts:null,cols:[12,12,7,52,5,12,13,5,9,4,12,20,10].map(wch=>({wch}))}}
+function vDaily(){const dIso=S.day||kabulIso(Date.now());const w=satOf(new Date(dIso+'T12:00:00Z'));const d=(new Date(dIso+'T12:00:00Z').getUTCDay()+1)%7;
+  const has=itemsOf(w).some(active);const wd=S.weeks.get(w);
+  const bar=`<div class="bts-bar"><span>Channel: <b>Afghanistan International</b></span><span>Region: <b>Local Kabul Time</b></span><span class="row" style="gap:6px">Date: <button class="btn sm ic" data-act="day" data-n="-1" aria-label="Previous day">‹</button><input type="date" class="cell" style="border-color:var(--line);width:150px" id="daypick" value="${dIso}" aria-label="Date"><button class="btn sm ic" data-act="day" data-n="1" aria-label="Next day">›</button></span><span>View: <b>Schedule</b></span><span class="sp"></span>${wd?'<button class="btn sm" data-act="xlsx-day">Download day (.xlsx)</button>':''}</div>`;
+  return `<div class="bts-head">Presentation Schedule · ${DAYL[d]} ${esc(ukD(dIso))} · ${esc(wkLabel(w))}${wd&&wd.status==='final'?' · <span class="final">Final v'+wd.finalVersion+'</span>':wd?' · <span class="wt">Draft</span>':''}</div>${bar}
+  ${!has?`<div class="empty">No programmes in the pipeline for ${esc(wkLabel(w))} yet. The daily schedule appears as soon as that week has content.</div>`:!wd?'<div class="empty">Building the planner…</div>':btsTable(w,d,false)}`}
+
+/* events */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;const id=b.dataset.id;
+  if(a==='close-bg'&&e.target!==b)return;if(a==='close'||a==='close-bg'){closeModal();return}
+  if(a==='wk'){S.week=addDays(S.week,7*+b.dataset.n);ls.set('aitv-week',S.week);if(S.view==='daily'){S.day=addDays(S.day||kabulIso(Date.now()),7*+b.dataset.n)}changed();return}
+  if(a==='wk-today'){S.week=satOf(new Date());S.day=kabulIso(Date.now());changed();return}
+  if(a==='go'){location.hash=b.dataset.v;return}
+  if(a==='mode'){S.mode=b.dataset.v;ls.set('aitv-mode',S.mode);render();return}
+  if(a==='btsday'){S.btsDay=+b.dataset.n;render();return}
+  if(a==='day'){S.day=addDays(S.day||kabulIso(Date.now()),+b.dataset.n);ls.set('aitv-day',S.day);S.week=satOf(new Date(S.day+'T12:00:00Z'));changed();return}
+  if(a==='xlsx-day'){const dI=S.day||kabulIso(Date.now());const w=satOf(new Date(dI+'T12:00:00Z'));const d=(new Date(dI+'T12:00:00Z').getUTCDay()+1)%7;saveXlsx(btsSheet(w,d,false),'Schedule',`AITV_Daily_Schedule_${dI}.xlsx`);return}
+  if(a==='xlsx-btsweek'){const d=+b.dataset.n;saveXlsx(btsSheet(S.week,d,true),'Schedule',`AITV_BTS_${addDays(S.week,d)}.xlsx`);return}
+  if(a==='add'){saveItem({id:uid(),week:S.week,order:itemsOf(S.week).length+1,title:'',dur:12,plannedDur:12,delivery:'',promo:'',notes:'',supplier:'',prod:'',houseId:'',updatedAt:Date.now()});render();const ins=document.querySelectorAll('[data-f="title"]');ins[ins.length-1]?.focus();return}
+  if(a==='del'){const it=S.items.get(id);modal(`<h3>Delete “${esc(it.title||'Untitled')}”?</h3><p class="note">It comes out of the pipeline, the planner and any queued emails.</p><div class="row"><button class="btn pri" data-act="del-yes" data-id="${id}">Delete</button><button class="btn" data-act="close">Cancel</button></div>`);return}
+  if(a==='del-yes'){delItem(id);closeModal();changed();return}
+  if(a==='mv'){const its=itemsOf(S.week);const i=its.findIndex(x=>x.id===id);const j=i+ +b.dataset.n;if(j<0||j>=its.length)return;[its[i],its[j]]=[its[j],its[i]];its.forEach((x,k)=>{if(x.order!==k+1)saveItem({...x,order:k+1})});render();return}
+  if(a==='gen'||a==='shuffle'){const wd=S.weeks.get(S.week);const go=()=>{saveWeek(generate(S.week,a==='shuffle'?Math.floor(Math.random()*1e9):(wd?.seed||1)));closeModal();changed();toast('Planner built')};
+    if(a==='gen'&&wd){modal(`<h3>Rebuild ${esc(wkLabel(S.week))}?</h3><p class="note">Unlocked slots are rearranged from the current pipeline. Locked slots stay.</p><div class="row"><button class="btn pri" data-act="gen-yes">Rebuild</button><button class="btn" data-act="close">Cancel</button></div>`);vOutbox.go=go;return}go();return}
+  if(a==='gen-yes'){vOutbox.go&&vOutbox.go();return}
+  if(a==='clear-grid'){modal(`<h3>Clear this week's planner?</h3><div class="row"><button class="btn pri" data-act="clear-yes">Clear</button><button class="btn" data-act="close">Cancel</button></div>`);return}
+  if(a==='clear-yes'){S.weeks.delete(S.week);write('weeks/'+S.week,null,true);closeModal();changed();return}
+  if(a==='finalise'){const wd=S.weeks.get(S.week);const {list}=gridWarnings(S.week);const staff=S.config.contacts.staff;
+    modal(`<h3>${wd.status==='final'?'Re-issue':'Finalise'} ${esc(wkLabel(S.week))}?</h3><p class="note">${list.length?`<span class="flag">${list.length} warning${list.length>1?'s':''} still on the planner.</span> `:''}The final planner email goes to ${staff?esc(staff.split(',').length+' people on the all-staff list'):'<span class="flag">nobody yet. Add the all-staff list in Setup</span>'}${wd.status==='final'?', marked as an updated version':''}.</p><div class="row"><button class="btn pri" data-act="fin-yes">${wd.status==='final'?'Re-issue':'Finalise'}</button><button class="btn" data-act="close">Cancel</button></div>`);return}
+  if(a==='fin-yes'){const wd=S.weeks.get(S.week);saveWeek({...wd,status:'final',finalVersion:(wd.finalVersion||0)+1,finalHash:cellsHash(wd),finalisedAt:Date.now()});closeModal();runEngine();changed();toast('Final planner queued for all staff. See Outbox');return}
+  if(a==='edit-slot'){openSlot(b.dataset.k);return}
+  if(a==='slot-save'){saveSlot(b.dataset.k);return}
+  if(a==='copy-tsv'){try{await navigator.clipboard.writeText(weekSheet(S.week).rows.slice(1).map(r=>r.map(c=>String(c.v).replace(/\t|\n/g,' ')).join('\t')).join('\n'));toast('Copied: paste into Excel')}catch(err){toast('Copy was blocked by the browser')}return}
+  if(a==='xlsx'){const [y,m,d]=S.week.split('-');const e=addDays(S.week,6).split('-');saveXlsx(weekSheet(S.week),'Sheet2',`AITV_Saturday_${d}_${MONS[+m-1]}_to_Friday_${e[2]}_${MONS[+e[1]-1]}_${y}.xlsx`);return}
+  if(a==='xlsx-pml'){const M=weekMonth(S.week);saveXlsx(pmlSheet(M),'AITV '+monLab(M),`AITV_Monthly_Promo_Make_List_${monLab(M)}.xlsx`);return}
+  if(a==='xlsx-pipe'){const M=weekMonth(S.week);saveXlsx(pipeSheet(M),'Pipeline',`AITV_MONTHLY_PIPELINE_${monLab(M)}.xlsx`);return}
+  if(a==='ob-mail'){const o=S.outbox.get(id);if(o)markSent(o,'manual');setTimeout(changed,50);return}
+  if(a==='ob-sent'){const o=S.outbox.get(id);if(o)markSent(o,'manual');changed();return}
+  if(a==='ob-hold'){const o=S.outbox.get(id);if(o)saveOutbox({...o,status:'held',sentAt:Date.now()});changed();return}
+  if(a==='ob-copy'){const o=S.outbox.get(id);try{await navigator.clipboard.writeText(`To: ${o.to}\nSubject: ${o.subject}\n\n${o.body}`);toast('Copied. Mark it sent once you send it')}catch(err){toast('Copy blocked')}return}
+  if(a==='save-fams'){try{const v=JSON.parse($('#fams').value);if(!Array.isArray(v)||!v.every(f=>f.key&&f.show&&Array.isArray(f.variants)))throw 0;S.config.promoFamilies=v;saveConfig();changed();toast('Promo families saved')}catch(err){toast('That isn’t valid. Each family needs key, show and variants')}return}
+  if(a==='import'){const r=importText($('#imp').value);toast(`${r.added} added, ${r.updated} updated`);changed();return}
+  if(a==='reset-demo'){try{localStorage.removeItem('aitv-desk2')}catch(e){}location.reload();return}
+  if(a==='backup'){try{await navigator.clipboard.writeText(JSON.stringify({items:[...S.items.values()],weeks:[...S.weeks.values()],promos:[...S.promos.entries()],config:S.config}));toast('Backup copied')}catch(err){toast('Copy blocked')}return}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.id&&t.dataset.f){const f=t.dataset.f;const v=t.value;const it=S.items.get(t.dataset.id);if(!it)return;const patch={[f]:v};
+    if(f==='dur'){patch.dur=+v||0;if(!it.plannedDur)patch.plannedDur=+v||0}
+    if(f==='qcDur'){const m=parseDur(v);if(v&&m==null){toast('Use mm:ss, e.g. 12:30');return}if(m!=null){patch.plannedDur=it.plannedDur||it.dur;patch.dur=Math.ceil(m-0.05);if(!it.qcStatus||it.qcStatus==='Ready for QC'||it.qcStatus==='Awaiting delivery')patch.qcStatus='Passed'}}
+    if(f==='houseId')patch.houseId=v.trim().toUpperCase();
+    upd(t.dataset.id,patch);return}
+  if(t.dataset.pr){savePromo(t.dataset.pr,{[t.dataset.pf]:t.type==='checkbox'?t.checked:t.value.trim()});changed();return}
+  if(t.dataset.cf){const path=t.dataset.cf.split('.');let o=S.config;for(let i=0;i<path.length-1;i++)o=o[path[i]];o[path.at(-1)]=t.type==='number'?+t.value:t.value.trim();saveConfig();changed();return}
+  if(t.dataset.st!=null&&t.dataset.sf){const s=S.config.strands[+t.dataset.st];const f=t.dataset.sf;if(f==='day')s.day=+t.value;else if(f==='times'){const ts=t.value.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/^(\d):/,'0$1:'));if(ts.some(x=>!(x in RI))){toast('Times must be rundown slots like 17:30');return}s.times=ts}else s[f]=t.value;saveConfig();changed();return}
+  if(t.id==='daypick'&&t.value){S.day=t.value;ls.set('aitv-day',S.day);S.week=satOf(new Date(S.day+'T12:00:00Z'));changed();return}
+  if(t.dataset.slotsel!=null){t.closest('.slotrow').querySelector('input').style.display=t.value==='__txt'?'block':'none'}
+});
+function openSlot(k){const s=SLOTMAP[k];const wd=S.weeks.get(S.week)||{week:S.week,cells:{},locked:{}};const arr=(wd.cells||{})[k]||[];
+  const pool=[...itemsOf(S.week).filter(active),...itemsOf(addDays(S.week,-7)).filter(i=>active(i)&&strandOf(i))];
+  const sel=(e,i)=>`<div class="slotrow" style="margin:8px 0"><select class="cell" style="border-color:var(--line)" data-slotsel="${i}" aria-label="Programme ${i+1}"><option value="">— Empty —</option>${pool.map(it=>`<option value="${it.id}" ${e&&e.id===it.id?'selected':''}>${esc(it.title)} (${eDur(it)}')${it.week!==S.week?' · last week':''}</option>`).join('')}<option value="__txt" ${e&&e.txt!=null?'selected':''}>Free text…</option></select><input class="cell" style="border-color:var(--line);margin-top:6px;display:${e&&e.txt!=null?'block':'none'}" value="${esc(e&&e.txt||'')}" placeholder="Title" aria-label="Free text title"></div>`;
+  modal(`<h3>${DAYL[s.d]} ${esc(dayDate(S.week,s.d))} · ${s.t} Kabul</h3><p class="note">${s.cap}-minute slot · ${esc(txText(S.week,s.d,s.t))}</p>${sel(arr[0],0)}${sel(arr[1],1)}<label class="row" style="margin:10px 0;font-weight:600"><input type="checkbox" id="lk" checked style="width:20px;height:20px"> Lock this slot so automatic refreshes keep your change</label><div class="row"><button class="btn pri" data-act="slot-save" data-k="${k}">Save slot</button><button class="btn" data-act="close">Cancel</button></div>`)}
+function saveSlot(k){const wd=JSON.parse(JSON.stringify(S.weeks.get(S.week)||{week:S.week,cells:{},locked:{}}));const old=(wd.cells[k]||[]);const out=[];
+  document.querySelectorAll('#layer .slotrow').forEach((r,i)=>{const v=r.querySelector('select').value;if(v==='__txt'){const tx=r.querySelector('input').value.trim();if(tx)out.push({txt:tx,prem:!!old[i]?.prem})}else if(v)out.push({id:v,prem:old[i]?.id===v?!!old[i].prem:false})});
+  if(out.length)wd.cells[k]=out;else delete wd.cells[k];wd.locked=wd.locked||{};if($('#lk').checked)wd.locked[k]=true;else delete wd.locked[k];saveWeek(wd);closeModal();changed()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#layer').innerHTML)closeModal()});
+function route(){const h=location.hash.slice(1);S.view=VIEWS.some(v=>v[0]===h)?h:'pipeline';render()}
+window.addEventListener('hashchange',route);
+
+/* boot */
+S.week=ls.get('aitv-week')||satOf(new Date());S.mode=ls.get('aitv-mode')||'excel';S.day=ls.get('aitv-day')||kabulIso(Date.now());S.btsDay=0;
+S.view=VIEWS.some(v=>v[0]===location.hash.slice(1))?location.hash.slice(1):'pipeline';
+const SEED={"items": [{"id": "s2026110701", "week": "2026-11-07", "order": 1, "title": "In-depth View: Life and Legacy of Najibullah", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "Com", "prod": "Completed", "houseId": "PRA01678", "updatedAt": 1795783432000}, {"id": "s2026110702", "week": "2026-11-07", "order": 2, "title": "Special Interview: Mujib-ur-Rahman Rahimi", "dur": 26, "plannedDur": 26, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "In-house (DC)", "prod": "Completed", "houseId": "PRA01682", "updatedAt": 1795783432000}, {"id": "s2026110703", "week": "2026-11-07", "order": 3, "title": "Voice of the Uzbeks EP04: Baburnamah", "dur": 26, "plannedDur": 26, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "Com", "prod": "Completed", "houseId": "UZB00004", "updatedAt": 1795783432000}, {"id": "s2026110704", "week": "2026-11-07", "order": 4, "title": "Yare Dyar S4 Ep4: Hamid Sakhizada", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "In-house", "prod": "Completed", "houseId": "PRA01681", "updatedAt": 1795783432000}, {"id": "s2026110705", "week": "2026-11-07", "order": 5, "title": "Nimrokh: AbdulHadi Dawi", "dur": 12, "plannedDur": 12, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "PRA01387", "updatedAt": 1795783432000}, {"id": "s2026110706", "week": "2026-11-07", "order": 6, "title": "China's World (Main Series) Ep 10 (part two)", "dur": 26, "plannedDur": 26, "delivery": "Delivered", "promo": "No promo", "notes": "YouTube Stream Opt-out", "supplier": "OR Media", "prod": "", "houseId": "PRA01648", "updatedAt": 1795783432000}, {"id": "s2026110707", "week": "2026-11-07", "order": 7, "title": "Mexico - Ep05 Conrado", "dur": 12, "plannedDur": 12, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "PRA01309", "updatedAt": 1795783432000}, {"id": "s2026110708", "week": "2026-11-07", "order": 8, "title": "Colour of Life - Ep03 The World Nomad Games", "dur": 24, "plannedDur": 24, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "PRA01390", "updatedAt": 1795783432000}, {"id": "s2026111401", "week": "2026-11-14", "order": 1, "title": "In-depth View: Iran-Taliban Ties Under the Shadow of the Dollar", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "", "prod": "Completed", "houseId": "PRA01687", "updatedAt": 1795783432000}, {"id": "s2026111402", "week": "2026-11-14", "order": 2, "title": "Special Interview: Sayed Abbas Naqi", "dur": 26, "plannedDur": 26, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "", "prod": "Completed", "houseId": "PRA01684", "updatedAt": 1795783432000}, {"id": "s2026111403", "week": "2026-11-14", "order": 3, "title": "Voice of the Uzbeks EP05: Diaspora and healthcare", "dur": 26, "plannedDur": 26, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "", "prod": "Completed", "houseId": "UZB00005", "updatedAt": 1795783432000}, {"id": "s2026111404", "week": "2026-11-14", "order": 4, "title": "Yare Dyar S4 Ep5: Jaweed Mirzad", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "", "prod": "Completed", "houseId": "PRA01685", "updatedAt": 1795783432000}, {"id": "s2026111405", "week": "2026-11-14", "order": 5, "title": "Nimrokh: Qasim Fahim", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "", "notes": "", "supplier": "S4C", "prod": "Completed", "houseId": "PRA01686", "updatedAt": 1795783432000}, {"id": "s2026111406", "week": "2026-11-14", "order": 6, "title": "Mexico - Ep06: Muxe", "dur": 12, "plannedDur": 12, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "Com", "prod": "", "houseId": "PRA01310", "updatedAt": 1795783432000}, {"id": "s2026111407", "week": "2026-11-14", "order": 7, "title": "Badakhshan Explainer (S4C)", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "", "notes": "", "supplier": "S4C", "prod": "Completed", "houseId": "PRA01688", "updatedAt": 1795783432000}, {"id": "s2026111408", "week": "2026-11-14", "order": 8, "title": "AITV Fall of Saigon", "dur": 12, "plannedDur": 12, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "COM", "prod": "", "houseId": "PRA00211", "updatedAt": 1795783432000}, {"id": "s2026111409", "week": "2026-11-14", "order": 9, "title": "Colour of Life - Ep04: Dry Sea", "dur": 24, "plannedDur": 24, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026112101", "week": "2026-11-21", "order": 1, "title": "In-depth View: Nationalism and Taliban", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "Com", "prod": "Completed", "houseId": "PRA01683", "updatedAt": 1795783432000}, {"id": "s2026112102", "week": "2026-11-21", "order": 2, "title": "Special Interview: Abdulrahim Ayoubi", "dur": 26, "plannedDur": 26, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "In-house (NG)", "prod": "Completed", "houseId": "PRA01689", "updatedAt": 1795783432000}, {"id": "s2026112103", "week": "2026-11-21", "order": 3, "title": "Voice of the Uzbeks EP06: Political Participation of Uzbeks", "dur": 26, "plannedDur": 26, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "Com", "prod": "Completed", "houseId": "UZB00006", "updatedAt": 1795783432000}, {"id": "s2026112104", "week": "2026-11-21", "order": 4, "title": "Yare Dyar S4 Ep6: Sayed Khalid Zamani", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "In-house", "prod": "Completed", "houseId": "PRA01690", "updatedAt": 1795783432000}, {"id": "s2026112105", "week": "2026-11-21", "order": 5, "title": "Life Under the Shadow of Threat", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "TBC", "notes": "", "supplier": "S4C", "prod": "Completed", "houseId": "PRA01691", "updatedAt": 1795783432000}, {"id": "s2026112106", "week": "2026-11-21", "order": 6, "title": "Mexico: Ep07 - Healing", "dur": 12, "plannedDur": 12, "delivery": "Repeat", "promo": "No promo", "notes": "", "supplier": "", "prod": "Completed", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026112107", "week": "2026-11-21", "order": 7, "title": "Colour of Life S04 EP05 - House of Nomads", "dur": 24, "plannedDur": 24, "delivery": "Repeat", "promo": "No promo", "notes": "", "supplier": "", "prod": "", "houseId": "PRA01375", "updatedAt": 1795783432000}, {"id": "s2026112108", "week": "2026-11-21", "order": 8, "title": "Nimrokh: Abdul Rahman Khan", "dur": 12, "plannedDur": 12, "delivery": "Repeat", "promo": "No promo", "notes": "", "supplier": "S4C", "prod": "", "houseId": "PRA01331", "updatedAt": 1795783432000}, {"id": "s2026112801", "week": "2026-11-28", "order": 1, "title": "In-depth View: Haqqanis vs Kandahari", "dur": 12, "plannedDur": 12, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "Com", "prod": "Completed", "houseId": "PRA01692", "updatedAt": 1795783432000}, {"id": "s2026112802", "week": "2026-11-28", "order": 2, "title": "Special Interview: Abdullah Rahnuma (NG)", "dur": 26, "plannedDur": 26, "delivery": "Delivered", "promo": "Generic", "notes": "", "supplier": "In-house (NG)", "prod": "Completed", "houseId": "PRA01693", "updatedAt": 1795783432000}, {"id": "s2026112803", "week": "2026-11-28", "order": 3, "title": "Voice of the Uzbeks EP07: Uzbek artists", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "Generic", "notes": "", "supplier": "Com", "prod": "Post-production", "houseId": "UZB00006", "updatedAt": 1795783432000}, {"id": "s2026112804", "week": "2026-11-28", "order": 4, "title": "Yare Dyar S4 Ep7: Ziauddin Yousefzai", "dur": 24, "plannedDur": 24, "delivery": "", "promo": "Generic", "notes": "", "supplier": "In-house", "prod": "Post-production", "houseId": "PRA01694", "updatedAt": 1795783432000}, {"id": "s2026112805", "week": "2026-11-28", "order": 5, "title": "Nimrokh: Babrak Karmal", "dur": 12, "plannedDur": 12, "delivery": "Repeat", "promo": "", "notes": "Death anniversary", "supplier": "S4C", "prod": "", "houseId": "PRA01582", "updatedAt": 1795783432000}, {"id": "s2026112806", "week": "2026-11-28", "order": 6, "title": "Colour of Life - Ep06 - Epic of Manas", "dur": 26, "plannedDur": 26, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "Com", "prod": "", "houseId": "PRA01376", "updatedAt": 1795783432000}, {"id": "s2026112807", "week": "2026-11-28", "order": 7, "title": "Mexico - Ep08 - Dance and Music", "dur": 12, "plannedDur": 12, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "Com", "prod": "", "houseId": "PRA01312", "updatedAt": 1795783432000}, {"id": "s2026112808", "week": "2026-11-28", "order": 8, "title": "Tatsu Nakumara: Water and Hope (Pashto)", "dur": 12, "plannedDur": 12, "delivery": "Repeat", "promo": "", "notes": "Death anniversary", "supplier": "S4C", "prod": "", "houseId": "PSH00009", "updatedAt": 1795783432000}, {"id": "s2026120501", "week": "2026-12-05", "order": 1, "title": "In-depth View: Taliban and Central Asia", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026120502", "week": "2026-12-05", "order": 2, "title": "Special Interview: Dr Muhiauddin Mehdi", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026120503", "week": "2026-12-05", "order": 3, "title": "Voice of the Uzbeks EP08", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026120504", "week": "2026-12-05", "order": 4, "title": "Yare Dyar S4 Ep8:", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026120505", "week": "2026-12-05", "order": 5, "title": "Parvandeh: The Taliban and Al-Qaeda: 3 Decades of Ties and Crisis", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026120506", "week": "2026-12-05", "order": 6, "title": "Colour of Life - Ep07", "dur": 26, "plannedDur": 26, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121201", "week": "2026-12-12", "order": 1, "title": "In-depth View: Behind Prison Walls Sexual Violence Narratives", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121202", "week": "2026-12-12", "order": 2, "title": "Special Interview:", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121203", "week": "2026-12-12", "order": 3, "title": "Voice of the Uzbeks EP09", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121204", "week": "2026-12-12", "order": 4, "title": "Yare Dyar S4", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121205", "week": "2026-12-12", "order": 5, "title": "S4C Doc", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121206", "week": "2026-12-12", "order": 6, "title": "Colour of Life - Ep08", "dur": 26, "plannedDur": 26, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121901", "week": "2026-12-19", "order": 1, "title": "In-depth View: TBC", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121902", "week": "2026-12-19", "order": 2, "title": "Special Interview: TBC", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121903", "week": "2026-12-19", "order": 3, "title": "Voice of the Uzbeks EP10", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121904", "week": "2026-12-19", "order": 4, "title": "Yare Dyar S4", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121905", "week": "2026-12-19", "order": 5, "title": "Yalda Special", "dur": 42, "plannedDur": 42, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026121906", "week": "2026-12-19", "order": 6, "title": "Colour of Life - Ep09", "dur": 26, "plannedDur": 26, "delivery": "Repeat", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026122601", "week": "2026-12-26", "order": 1, "title": "In-depth View:", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026122602", "week": "2026-12-26", "order": 2, "title": "Special Interview:", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026122603", "week": "2026-12-26", "order": 3, "title": "Voice of the Uzbeks EP11", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026122604", "week": "2026-12-26", "order": 4, "title": "Yare Dyar S4", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2026122605", "week": "2026-12-26", "order": 5, "title": "S4C Doc", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2027010201", "week": "2027-01-02", "order": 1, "title": "In-depth View: Behind Prison Walls Sexual Violence Narratives", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2027010202", "week": "2027-01-02", "order": 2, "title": "Special Interview:", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2027010203", "week": "2027-01-02", "order": 3, "title": "Voice of the Uzbeks EP09", "dur": 26, "plannedDur": 26, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2027010204", "week": "2027-01-02", "order": 4, "title": "Yare Dyar S4", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}, {"id": "s2027010205", "week": "2027-01-02", "order": 5, "title": "S4C Doc", "dur": 12, "plannedDur": 12, "delivery": "", "promo": "", "notes": "", "supplier": "", "prod": "", "houseId": "", "updatedAt": 1795783432000}], "promos": [["2026-11_si_m_0", {"media": "PRM16813"}], ["2026-11_si_m_1", {"media": "PRM16814"}], ["2026-11_si_m_2", {"media": "PRM16815"}], ["2026-11_deed_m_0", {"media": "PRM16793"}], ["2026-11_deed_m_1", {"media": "PRM16794"}], ["2026-11_vadi_m_0", {"media": "PRM16807"}], ["2026-11_vadi_m_1", {"media": "PRM16808"}], ["2026-11_vadi_m_2", {"media": "PRM16809"}], ["2026-11_madar_m_0", {"media": "PRM16795"}], ["2026-11_madar_m_1", {"media": "PRM16796"}], ["2026-11_copres_m_0", {"media": "PRM16797"}], ["2026-11_copres_m_1", {"media": "PRM16798"}], ["2026-11_nexp_m_0", {"media": "PRM16788"}], ["2026-11_votu_Ep04_0", {"media": "PRM16789"}], ["2026-11_votu_Ep04_1", {"media": "PRM16790"}], ["2026-11_votu_Ep04_2", {"media": "PRM16791"}], ["2026-11_votu_Ep04_3", {"media": "PRM16792"}]]};
+function useLocal(){const d=ls.get('aitv-desk2')||SEED;if(d){(d.items||[]).forEach(i=>S.items.set(i.id,i));(d.weeks||[]).forEach(w=>S.weeks.set(w.week,w));(d.promos||[]).forEach(([k,v])=>S.promos.set(k,v));(d.notices||[]).forEach(n=>S.notices.set(n.key,n));(d.outbox||[]).forEach(o=>S.outbox.set(o.id,o));if(d.config)S.config=mergeConfig(d.config)}
+  $('#sync').textContent='Demo · saved in this browser';S.loaded=true;resetCache();changed()}
+(async()=>{
+  let db=null;try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
+  if(!db){useLocal();return}
+  S.db=db;const need=new Set(['items','weeks','promos','notices','outbox']);const timer=setTimeout(()=>{if(need.size){$('#sync').textContent='Can’t reach shared data yet';render()}},10000);
+  const ready=n=>{if(!need.delete(n))return;if(!need.size){clearTimeout(timer);S.loaded=true;$('#sync').textContent='Shared · live';$('#sync').classList.add('live');changed()}};
+  const sub=(col,fn)=>db.collection(col).onSnapshot(snap=>{fn(snap.docs);resetCache();if(!snap.metadata.fromCache)ready(col);requestRender()},err=>{clearTimeout(timer);$('#sync').textContent='Shared data unavailable'});
+  sub('items',docs=>{S.items=new Map(docs.map(d=>[d.id,{...d.data(),id:d.id}]))});
+  sub('weeks',docs=>{S.weeks=new Map(docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))]))});
+  sub('promos',docs=>{S.promos=new Map(docs.map(d=>[d.id,d.data()]))});
+  sub('notices',docs=>{S.notices=new Map(docs.map(d=>[d.id,d.data()]))});
+  sub('outbox',docs=>{S.outbox=new Map(docs.map(d=>[d.id,{...d.data(),id:d.id}]))});
+  db.doc('config/main').onSnapshot(snap=>{if(snap.exists)S.config=mergeConfig(snap.data());resetCache();requestRender()},err=>{});
+  db.doc('config/sender').onSnapshot(snap=>{S.sender=snap.exists?snap.data():null;requestRender()},err=>{});
+  render();
+})();
+render();
+
+}
+</script>
+</body>
+</html>
